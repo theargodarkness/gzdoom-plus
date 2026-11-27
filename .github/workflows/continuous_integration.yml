@@ -19,12 +19,12 @@ jobs:
           build_type: Debug
 
         - name: macOS
-          os: macos-14
+          os: macos-latest
           deps_cmdline: brew install libvpx molten-vk vulkan-volk
           build_type: Release
 
         - name: macOS
-          os: macos-14
+          os: macos-latest
           extra_options: -G Xcode -DDYN_OPENAL=OFF
           deps_cmdline: brew install libvpx molten-vk vulkan-volk
           build_type: Debug
@@ -83,6 +83,16 @@ jobs:
     - name: Git describe
       id: ghd
       uses: proudust/gh-describe@v2
+      continue-on-error: true # this fork has no tags to describe from
+
+    - name: Version string
+      shell: bash
+      run: |
+        version="${{ steps.ghd.outputs.describe }}"
+        if [[ -z "$version" ]]; then
+          version="g4.15pre-plus-${GITHUB_SHA::9}"
+        fi
+        echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
 
     - name: Configure
       shell: bash
@@ -92,7 +102,7 @@ jobs:
     - name: Build
       shell: bash
       run: |
-        export GIT_DESCRIBE="${{ steps.ghd.outputs.describe }}"
+        export GIT_DESCRIBE="$BUILD_VERSION"
         export MAKEFLAGS=--keep-going
         cmake --build build --config ${{ matrix.config.build_type }} --parallel 3
 
@@ -119,7 +129,7 @@ jobs:
             echo "6f83a789f6c47a745b97d1b0b3f1df2e7eea7a09 appimage-builder" | sha1sum -c -
             chmod +x appimage-builder
 
-            export GIT_DESCRIBE="${{ steps.ghd.outputs.describe }}"
+            export GIT_DESCRIBE="$BUILD_VERSION"
             ./appimage-builder --skip-tests --recipe ../tools/AppImageBuilder.yml
             cp *.AppImage package
           else
