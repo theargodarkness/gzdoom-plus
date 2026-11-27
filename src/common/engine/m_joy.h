@@ -109,6 +109,26 @@ double Joy_ManageThumbstick(double *axis_x, double *axis_y, double deadzone_x, d
 	double threshold_x, double threshold_y, const CubicBezier &curve_x, const CubicBezier &curve_y, uint8_t *buttons);
 
 
+// gzdoom-plus: controller slots.
+// Every connected controller gets a small stable number (its slot), so that
+// split-screen can tell the controllers apart. Slot -1 means 'no particular
+// controller'.
+int Joy_AllocSlot();
+void Joy_FreeSlot(int slot);
+// Button events generated while a slot is set are stamped with it.
+void Joy_SetEventSlot(int slot);
+int Joy_GetEventSlot();
+struct FJoyEventSlotScope
+{
+	FJoyEventSlotScope(int slot) : Prev(Joy_GetEventSlot()) { Joy_SetEventSlot(slot); }
+	~FJoyEventSlotScope() { Joy_SetEventSlot(Prev); }
+private:
+	int Prev;
+};
+// Backends ask this before adding a controller's axes in I_GetAxes.
+extern bool (*Joy_SlotFilter)(int slot);
+inline bool Joy_SlotEnabled(int slot) { return Joy_SlotFilter == nullptr || Joy_SlotFilter(slot); }
+
 // These ought to be provided by a system-specific i_input.cpp.
 void I_GetAxes(float axes[NUM_AXIS_CODES]);
 void I_GetJoysticks(TArray<IJoystickConfig *> &sticks);

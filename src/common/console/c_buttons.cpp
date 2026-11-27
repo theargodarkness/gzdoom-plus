@@ -134,9 +134,9 @@ void ButtonMap::ResetButtonTriggers ()
 //
 //=============================================================================
 
-void ButtonMap::ResetButtonStates ()
+void ButtonMap::ResetStates (TArray<FButtonStatus> &buttons)
 {
-	for (auto &btn : Buttons)
+	for (auto &btn : buttons)
 	{
 		if (!btn.bReleaseLock) 
 		{
@@ -144,6 +144,14 @@ void ButtonMap::ResetButtonStates ()
 		}
 		btn.ResetTriggers ();
 	}
+}
+
+void (*ButtonMap::ResetHook)() = nullptr;
+
+void ButtonMap::ResetButtonStates ()
+{
+	ResetStates(Buttons);
+	if (ResetHook != nullptr) ResetHook();
 }
 
 //=============================================================================

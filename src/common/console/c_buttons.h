@@ -111,6 +111,13 @@ public:
 	{
 		Buttons[x].Reset();
 	}
+
+	// gzdoom-plus: split-screen keeps one set of button states per local player
+	// and swaps them in and out of this map.
+	void SaveState(TArray<FButtonStatus>& to) const { to = Buttons; }
+	void LoadState(const TArray<FButtonStatus>& from) { if (from.Size() == Buttons.Size()) Buttons = from; }
+	static void ResetStates(TArray<FButtonStatus>& buttons);
+	static void (*ResetHook)();	// called after ResetButtonStates
 };
 
 extern ButtonMap buttonMap;

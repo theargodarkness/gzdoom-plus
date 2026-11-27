@@ -25,6 +25,7 @@
 **
 */
 
+#include "g_splitscreen.h"
 #include "sbar.h"
 #include "r_utility.h"
 #include "v_video.h"
@@ -541,7 +542,10 @@ bool HUDSprite::GetWeaponRect(HWDrawInfo *di, DPSprite *psp, float sx, float sy,
 	// [XA] note: Doom's native 1.2x aspect ratio was originally
 	// handled here by multiplying SCREENWIDTH by 200 instead of
 	// 240, but now the baseScale var defines this from now on.
-	scale = psp->baseScale.Y * (SCREENHEIGHT*vw) / (SCREENWIDTH * 240.0f);
+	// gzdoom-plus: a split-screen view does not have the shape of the screen.
+	int screenw = SCREENWIDTH, screenh = SCREENHEIGHT;
+	SplitScreen_GetViewSize(screenw, screenh);
+	scale = psp->baseScale.Y * (screenh*vw) / (screenw * 240.0f);
 	y1 = viewwindowy + vh / 2 - (ftexturemid * scale);
 	y2 = y1 + (r.height * scale) + 1;
 

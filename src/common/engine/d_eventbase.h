@@ -24,6 +24,7 @@ struct event_t
 	int16_t		data3;
 	float 		x;			// mouse/joystick x move
 	float 		y;			// mouse/joystick y move
+	int16_t		device = 0;	// gzdoom-plus: controller slot + 1 that produced this event, 0 = keyboard/mouse/unknown
 };
 
 

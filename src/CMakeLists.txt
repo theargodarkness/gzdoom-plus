@@ -802,6 +802,7 @@ set (PCH_SOURCES
 	g_game.cpp
 	g_hub.cpp
 	g_level.cpp
+	g_splitscreen.cpp
 	gameconfigfile.cpp
 	hu_scores.cpp
 	m_cheat.cpp

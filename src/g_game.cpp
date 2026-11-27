@@ -82,6 +82,7 @@
 
 #include "v_video.h"
 #include "g_hub.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "events.h"
 #include "c_buttons.h"
@@ -1036,6 +1037,10 @@ CCMD (spycancel)
 //
 bool G_Responder (event_t *ev)
 {
+	// gzdoom-plus: a controller event acts on behalf of the split-screen
+	// player that the controller belongs to.
+	FSplitContextScope splitcontext(SplitScreen_LocalForEvent(ev));
+
 	// check events
 	if (ev->type != EV_Mouse && primaryLevel->localEventManager->Responder(ev)) // [ZZ] ZScript ate the event // update 07.03.17: mouse events are handled directly
 		return true;
@@ -1299,6 +1304,9 @@ void G_Ticker ()
 		C_AdjustBottom ();
 	}
 
+	// gzdoom-plus: let split-screen players join or leave.
+	SplitScreen_UpdatePlayers();
+
 	// get commands
 	const int curTic = gametic / TicDup;
 
@@ -1327,6 +1335,9 @@ void G_Ticker ()
 			Printf("%s is turbo!\n", players[client].userinfo.GetName());
 		}
 	}
+
+	// gzdoom-plus: the other split-screen players get their commands directly.
+	SplitScreen_RunTiccmds(gametic);
 
 	C_RunDelayedCommands();
 

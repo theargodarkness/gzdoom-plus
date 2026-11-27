@@ -361,6 +361,7 @@ OptionMenu "OptionsMenu" protected
 	Submenu "$OPTMNU_DISPLAY",			"VideoOptions"
 	Submenu "$OPTMNU_SOUND",			"SoundOptions"
 	Submenu "$OPTMNU_MULTIPLAYER",		"MultiplayerMenu"
+	Submenu "$SPLITMNU_TITLE",			"SplitScreenOptions"
 	Submenu "$OPTMNU_MISCELLANEOUS",	"MiscOptions"
 	Submenu "$OPTMNU_SYSTEM",			"SystemMenu"
 	StaticText " "
@@ -397,6 +398,41 @@ OptionMenu "InputMenu" protected
 	SafeCommand "$OPTMNU_DEFAULTS",		"resetb2defaults"
 
 	StaticText " "
+}
+
+//-------------------------------------------------------------------------------------------
+//
+// gzdoom-plus: Split-screen menu
+//
+//-------------------------------------------------------------------------------------------
+
+OptionValue SplitScreenPlayers
+{
+	1, "$OPTVAL_OFF"
+	2, "$SPLITVAL_2PLAYERS"
+	3, "$SPLITVAL_3PLAYERS"
+	4, "$SPLITVAL_4PLAYERS"
+}
+
+OptionValue SplitScreenLayouts
+{
+	0, "$SPLITVAL_TOPBOTTOM"
+	1, "$SPLITVAL_SIDEBYSIDE"
+}
+
+OptionMenu "SplitScreenOptions" protected
+{
+	Title "$SPLITMNU_TITLE"
+
+	Option "$SPLITMNU_PLAYERS",				"splitscreen", "SplitScreenPlayers"
+	Option "$SPLITMNU_LAYOUT",				"splitscreen_layout", "SplitScreenLayouts"
+	Option "$SPLITMNU_KEYBOARD",			"splitscreen_keyboard", "YesNo"
+	StaticText " "
+	StaticText "$SPLITMNU_NOTE1"
+	StaticText "$SPLITMNU_NOTE2"
+	StaticText " "
+	Submenu "$OPTMNU_JOYSTICK",				"JoystickOptions"
+	Submenu "$OPTMNU_CONTROLS",				"CustomizeControls"
 }
 
 //-------------------------------------------------------------------------------------------

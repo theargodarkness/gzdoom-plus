@@ -165,6 +165,7 @@ protected:
 	};
 
 	int Index;
+	int Slot = -1;	// gzdoom-plus: controller slot for split-screen
 	float Multiplier;
 	AxisInfo Axes[NUM_AXES];
 	static DefaultAxisConfig DefaultAxes[NUM_AXES];
@@ -283,11 +284,14 @@ FXInputController::FXInputController(int index)
 FXInputController::~FXInputController()
 {
 	// Send button up events before destroying this.
+	Joy_SetEventSlot(Slot);
 	ProcessThumbstick(0, &Axes[AXIS_ThumbLX], 0, &Axes[AXIS_ThumbLY], KEY_PAD_LTHUMB_RIGHT);
 	ProcessThumbstick(0, &Axes[AXIS_ThumbRX], 0, &Axes[AXIS_ThumbRY], KEY_PAD_RTHUMB_RIGHT);
 	ProcessTrigger(0, &Axes[AXIS_LeftTrigger], KEY_PAD_LTRIGGER);
 	ProcessTrigger(0, &Axes[AXIS_RightTrigger], KEY_PAD_RTRIGGER);
 	Joy_GenerateButtonEvents(LastButtons, 0, 16, KEY_PAD_DPAD_UP);
+	Joy_SetEventSlot(-1);
+	Joy_FreeSlot(Slot);
 	M_SaveJoystickConfig(this);
 }
 
@@ -319,6 +323,7 @@ void FXInputController::ProcessInput()
 	{
 		Attached();
 	}
+	FJoyEventSlotScope eventslot(Slot);
 	if (state.dwPacketNumber == LastPacketNumber || !Enabled)
 	{ // Nothing has changed since last time.
 		return;
@@ -418,6 +423,10 @@ void FXInputController::Attached()
 	int i;
 
 	Connected = true;
+	if (Slot < 0)
+	{
+		Slot = Joy_AllocSlot();
+	}
 	LastPacketNumber = ~0;
 	LastButtons = 0;
 	for (i = 0; i < NUM_AXES; ++i)
@@ -458,6 +467,7 @@ void FXInputController::Rumble(float low_freq, float high_freq)
 void FXInputController::Detached()
 {
 	int i;
+	FJoyEventSlotScope eventslot(Slot);
 
 	Connected = false;
 	for (i = 0; i < 4; i += 2)
@@ -470,6 +480,8 @@ void FXInputController::Detached()
 	}
 	Joy_GenerateButtonEvents(LastButtons, 0, 16, KEY_PAD_DPAD_UP);
 	LastButtons = 0;
+	Joy_FreeSlot(Slot);
+	Slot = -1;
 	UpdateJoystickMenu(NULL);
 }
 
@@ -483,6 +495,10 @@ void FXInputController::Detached()
 
 void FXInputController::AddAxes(float axes[NUM_AXIS_CODES])
 {
+	if (!Joy_SlotEnabled(Slot))
+	{
+		return;
+	}
 	for (int i = 0; i < NUM_AXES; ++i)
 	{
 		// Add to the game axis.

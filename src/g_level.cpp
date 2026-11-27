@@ -91,6 +91,7 @@
 
 
 #include "g_hub.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "actorinlines.h"
 #include "i_time.h"
@@ -623,6 +624,9 @@ void G_InitNew (const char *mapname, bool bTitleLevel)
 
 	wantFast = !!G_SkillProperty(SKILLP_FastMonsters);
 	GameSpeed = wantFast ? SPEED_Fast : SPEED_Normal;
+
+	// gzdoom-plus: put the additional split-screen players into the game.
+	SplitScreen_NewGame(!bTitleLevel && !savegamerestore);
 
 	if (!savegamerestore)
 	{

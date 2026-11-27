@@ -41,6 +41,7 @@
 #include "d_netinf.h"
 #include "events.h"
 #include "g_game.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "gameconfigfile.h"
 #include "gi.h"
@@ -1458,6 +1459,7 @@ void NetUpdate(int tics)
 		}
 		
 		G_BuildTiccmd(&LocalCmds[ClientTic++ % LOCALCMDTICS]);
+		SplitScreen_BuildTiccmds(ClientTic - 1);	// gzdoom-plus: and the same for the other local players
 		if (TicDup == 1)
 		{
 			Net_NewClientTic();
@@ -2326,45 +2328,69 @@ void Net_Initialize()
 	NetEvents.InitializeEventData();
 }
 
+// gzdoom-plus: commands issued on behalf of another split-screen player do
+// not go into the console player's stream. They are collected and run for
+// that player directly (see g_splitscreen.cpp).
 void Net_WriteInt8(uint8_t it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(1))
+		UncheckedWriteInt8(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteInt16(int16_t it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(2))
+		UncheckedWriteInt16(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteInt32(int32_t it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(4))
+		UncheckedWriteInt32(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteInt64(int64_t it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(8))
+		UncheckedWriteInt64(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteFloat(float it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(4))
+		UncheckedWriteFloat(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteDouble(double it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(8))
+		UncheckedWriteDouble(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteString(const char *it)
 {
-	NetEvents << it;
+	if (uint8_t* split = SplitScreen_CaptureNetBytes(strlen(it) + 1))
+		UncheckedWriteString(it, &split);
+	else
+		NetEvents << it;
 }
 
 void Net_WriteBytes(const uint8_t *block, int len)
 {
 	while (len--)
-		NetEvents << *block++;
+		Net_WriteInt8(*block++);
 }
 
 //==========================================================================

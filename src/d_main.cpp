@@ -71,6 +71,7 @@
 #include "fragglescript/t_fs.h"
 #include "g_cvars.h"
 #include "g_game.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "gameconfigfile.h"
 #include "gi.h"
@@ -899,6 +900,159 @@ static void End2DAndUpdate()
 
 //==========================================================================
 //
+// gzdoom-plus: D_SplitScreenDisplay
+//
+// Draws one view per local player. Every view goes through the regular
+// scene renderer, with the view window set to that player's part of the
+// screen, and is then captured into a texture. Once all views are done the
+// captures are laid out on the 2D canvas and each player's HUD is drawn on
+// top of their view.
+//
+//==========================================================================
+
+static TArray<FGameTexture*> SplitViewTextures;
+
+static void D_FreeSplitViews()
+{
+	for (auto tex : SplitViewTextures)
+	{
+		delete tex;
+	}
+	SplitViewTextures.Clear();
+}
+
+static void D_SplitScreenDisplay()
+{
+	const int numviews = SplitScreen_NumPlayers();
+	sector_t* viewsecs[MAXSPLITPLAYERS] = {};
+	FGameTexture* views[MAXSPLITPLAYERS] = {};
+	double ticfracs[MAXSPLITPLAYERS] = {};
+	auto& vp = r_viewpoint;
+
+	// The captures of the previous frame have been drawn by now.
+	D_FreeSplitViews();
+
+	for (int i = 0; i < numviews; ++i)
+	{
+		FSplitContextScope context(i);
+		player_t* player = &players[consoleplayer];
+
+		if (player->camera == nullptr)
+		{
+			player->camera = player->mo;
+		}
+		if (player->camera == nullptr)
+		{
+			continue;
+		}
+
+		R_SetFOV(vp, DAngle::fromDeg(player->camera->GetFOV(I_GetTimeFrac())));
+		SplitScreen_SetView(i, true);
+
+		D_Render([&]()
+		{
+			viewsecs[i] = RenderView(player);
+		}, true);
+		ticfracs[i] = vp.TicFrac;
+
+		FTexture* capture = screen->WipeStartScreen();
+		if (capture != nullptr)
+		{
+			views[i] = MakeGameTexture(capture, nullptr, ETextureType::SWCanvas);
+			SplitViewTextures.Push(views[i]);
+		}
+		// The next view reuses the renderer's buffers, so this one has to be finished first.
+		screen->WaitForCommands(false);
+	}
+
+	const int fullwidth = screen->GetWidth();
+	const int fullheight = screen->GetHeight();
+	twod->Begin(fullwidth, fullheight);
+	ClearRect(twod, 0, 0, fullwidth, fullheight, 0, 0);
+
+	for (int i = 0; i < numviews; ++i)
+	{
+		FSplitContextScope context(i);
+		player_t* player = &players[consoleplayer];
+		int x, y, w, h;
+		SplitScreen_GetViewRect(i, x, y, w, h);
+
+		if (views[i] == nullptr)
+		{
+			continue;
+		}
+		DrawTexture(twod, views[i], 0, 0,
+			DTA_DestWidthF, (double)fullwidth, DTA_DestHeightF, (double)fullheight,
+			DTA_FlipY, screen->RenderTextureIsFlipped(), DTA_Masked, false,
+			DTA_ClipLeft, x, DTA_ClipTop, y, DTA_ClipRight, x + w, DTA_ClipBottom, y + h,
+			TAG_DONE);
+
+		if (hud_toggled)
+		{
+			continue;
+		}
+
+		// From here on the 2D canvas is just this player's view.
+		SplitScreen_SetView(i, false);
+		twod->SetSize(w, h);
+		const DVector2 oldoffset = twod->SetOffset(DVector2(x, y));
+		twod->ClearClipRect();
+		StatusBar->AttachToPlayer(player);
+		StatusBar->SetScale();
+
+		V_DrawBlend(viewsecs[i]);
+		if (automapactive)
+		{
+			primaryLevel->automap->Drawer(h);
+		}
+		if (hud_althud)
+		{
+			StatusBar->DrawBottomStuff(HUD_AltHud);
+			StatusBar->DrawAltHUD();
+			if (player->camera && player->camera->player && !automapactive)
+			{
+				StatusBar->DrawCrosshair(ticfracs[i]);
+			}
+			StatusBar->CallDraw(HUD_AltHud, ticfracs[i]);
+			StatusBar->DrawTopStuff(HUD_AltHud);
+		}
+		else
+		{
+			StatusBar->DrawBottomStuff(HUD_Fullscreen);
+			StatusBar->CallDraw(HUD_Fullscreen, ticfracs[i]);
+			StatusBar->DrawTopStuff(HUD_Fullscreen);
+		}
+
+		twod->SetOffset(oldoffset);
+		twod->SetSize(fullwidth, fullheight);
+		twod->ClearClipRect();
+	}
+
+	// Hand the status bar back to the first player, who also owns its ticking.
+	if (StatusBar != nullptr)
+	{
+		StatusBar->AttachToPlayer(&players[consoleplayer]);
+		StatusBar->SetScale();
+	}
+
+	// Divider lines between the views.
+	{
+		int x, y, w, h;
+		SplitScreen_GetViewRect(numviews - 1, x, y, w, h);
+		const int thick = max(1, fullheight / 540);
+		if (w < fullwidth)
+		{
+			ClearRect(twod, w - thick, 0, w + thick, fullheight, 0, 0);
+		}
+		if (h < fullheight)
+		{
+			ClearRect(twod, 0, h - thick, fullwidth, h + thick, 0, 0);
+		}
+	}
+}
+
+//==========================================================================
+//
 // D_Display
 //
 // Draw current display, possibly wiping it from the previous
@@ -953,6 +1107,13 @@ void D_Display ()
 		setmodeneeded = false;
 		screen->ToggleFullscreen(vid_fullscreen);
 		V_OutputResized(screen->GetWidth(), screen->GetHeight());
+	}
+
+	// gzdoom-plus: split-screen has its own view windows.
+	const bool splitviews = SplitScreen_ShouldRender() && StatusBar != nullptr && gametic != 0;
+	if (!splitviews)
+	{
+		SplitScreen_ClearView();
 	}
 
 	// change the view size if needed
@@ -1015,9 +1176,18 @@ void D_Display ()
 	screen->FrameTime = I_msTimeFS();
 	TexAnim.UpdateAnimations(screen->FrameTime);
 	R_UpdateSky(screen->FrameTime);
+	if (splitviews)
+	{
+		// The renderer sizes its scene buffers in BeginFrame.
+		SplitScreen_SetView(0, true);
+	}
 	screen->BeginFrame();
 	twod->ClearClipRect();
-	if ((gamestate == GS_LEVEL || gamestate == GS_TITLELEVEL) && gametic != 0)
+	if (splitviews)
+	{
+		D_SplitScreenDisplay();
+	}
+	else if ((gamestate == GS_LEVEL || gamestate == GS_TITLELEVEL) && gametic != 0)
 	{
 		// [ZZ] execute event hook that we just started the frame
 		//E_RenderFrame();
@@ -2856,6 +3026,11 @@ static void System_OnScreenSizeChanged()
 IntRect System_GetSceneRect()
 {
 	IntRect mSceneViewport;
+	// gzdoom-plus: a split-screen view takes its own part of the screen.
+	if (SplitScreen_GetSceneRect(mSceneViewport))
+	{
+		return mSceneViewport;
+	}
 	// Special handling so the view with a visible status bar displays properly
 	int height, width;
 	if (screenblocks >= 10)

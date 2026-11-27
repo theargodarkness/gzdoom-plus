@@ -634,7 +634,7 @@ public:
 	void AddAxes(float axes[NUM_AXIS_CODES])
 	{
 		for(unsigned int i = 0;i < Joysticks.Size();i++)
-			Joysticks[i]->AddAxes(axes);
+			if (Joy_SlotEnabled(i)) Joysticks[i]->AddAxes(axes);
 	}
 
 	void GetDevices(TArray<IJoystickConfig *> &sticks)
@@ -659,7 +659,20 @@ public:
 	void ProcessInput() const
 	{
 		for(unsigned int i = 0;i < Joysticks.Size();++i)
+		{
+			FJoyEventSlotScope slot(i);
 			if(Joysticks[i]->Enabled) Joysticks[i]->ProcessInput();
+		}
+	}
+
+	// gzdoom-plus: the slot of a device is its position in the list.
+	int GetSlot(int instanceID)
+	{
+		for(unsigned int i = 0; i < Joysticks.Size(); i++)
+		{
+			if (Joysticks[i]->InstanceID == instanceID) return i;
+		}
+		return -1;
 	}
 
 	bool IsJoystickEnabled(int instanceID)
@@ -737,6 +750,7 @@ void I_JoyConsumeEvent(int instanceID, event_t * event)
 		bool okay = use_joystick && JoystickManager && JoystickManager->IsJoystickEnabled(instanceID);
 		if (!okay) return;
 	}
+	if (JoystickManager) event->device = int16_t(JoystickManager->GetSlot(instanceID) + 1);
 	D_PostEvent(event);
 }
 

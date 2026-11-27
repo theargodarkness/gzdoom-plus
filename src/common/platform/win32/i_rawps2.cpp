@@ -657,6 +657,10 @@ void FRawPS2Controller::NeutralInput()
 
 void FRawPS2Controller::AddAxes(float axes[NUM_AXIS_CODES])
 {
+	if (!Joy_SlotEnabled(-1))	// gzdoom-plus: these adapters always belong to the first player
+	{
+		return;
+	}
 	for (int i = 0; i < NUM_AXES; ++i)
 	{
 		// Add to the game axis.

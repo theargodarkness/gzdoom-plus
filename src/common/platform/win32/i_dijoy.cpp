@@ -233,6 +233,7 @@ protected:
 	GUID Instance;
 	FString Name;
 	bool Marked;
+	int Slot = -1;	// gzdoom-plus: controller slot for split-screen
 	float Multiplier;
 	int Warmup;
 	TArray<AxisInfo> Axes;
@@ -323,6 +324,7 @@ FDInputJoystick::FDInputJoystick(const GUID *instance, FString &name)
 	Name = name;
 	Marked = false;
 	Enabled = true;
+	Slot = Joy_AllocSlot();
 }
 
 //===========================================================================
@@ -334,6 +336,8 @@ FDInputJoystick::FDInputJoystick(const GUID *instance, FString &name)
 FDInputJoystick::~FDInputJoystick()
 {
 	unsigned int i;
+	FJoyEventSlotScope eventslot(Slot);
+	Joy_FreeSlot(Slot);
 
 	if (Device != NULL)
 	{
@@ -430,6 +434,7 @@ void FDInputJoystick::ProcessInput()
 	{
 		return;
 	}
+	FJoyEventSlotScope eventslot(Slot);
 
 	hr = Device->Poll();
 	if (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED)
@@ -517,6 +522,7 @@ void FDInputJoystick::ProcessInput()
 
 	// Compare button states and generate events for buttons that have changed.
 	memset(&ev, 0, sizeof(ev));
+	ev.device = int16_t(Slot + 1);
 	for (i = 0; i < Buttons.Size(); ++i)
 	{
 		ButtonInfo *info = &Buttons[i];
@@ -560,6 +566,10 @@ void FDInputJoystick::ProcessInput()
 
 void FDInputJoystick::AddAxes(float axes[NUM_AXIS_CODES])
 {
+	if (!Joy_SlotEnabled(Slot))
+	{
+		return;
+	}
 	for (unsigned i = 0; i < Axes.Size(); ++i)
 	{
 		// Add to the game axis.

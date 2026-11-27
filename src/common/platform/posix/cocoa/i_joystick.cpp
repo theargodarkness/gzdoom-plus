@@ -1181,7 +1181,8 @@ void IOKitJoystickManager::AddAxes(float axes[NUM_AXIS_CODES]) const
 {
 	for (size_t i = 0, count = m_joysticks.Size(); i < count; ++i)
 	{
-		m_joysticks[i]->AddAxes(axes);
+		// gzdoom-plus: the slot of a device is its position in the list.
+		if (Joy_SlotEnabled(int(i))) m_joysticks[i]->AddAxes(axes);
 	}
 }
 
@@ -1189,6 +1190,7 @@ void IOKitJoystickManager::Update()
 {
 	for (size_t i = 0, count = m_joysticks.Size(); i < count; ++i)
 	{
+		FJoyEventSlotScope slot(int(i));
 		m_joysticks[i]->Update();
 	}
 }

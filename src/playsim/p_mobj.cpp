@@ -77,6 +77,7 @@
 #include "events.h"
 #include "fragglescript/t_fs.h"
 #include "g_game.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "gi.h"
 #include "gstrings.h"
@@ -1342,6 +1343,13 @@ DEFINE_ACTION_FUNCTION(AActor, GiveBody)
 
 bool AActor::CheckLocalView() const
 {
+	// gzdoom-plus: every split-screen player is looking at this machine's
+	// screen, so their own pawns count as local too.
+	if (player != nullptr && player->mo == this && SplitScreen_Active() && SplitScreen_IsLocalPlayer(int(player - players)))
+	{
+		return true;
+	}
+
 	auto p = Level->GetConsolePlayer();
 	if (p == nullptr)
 	{

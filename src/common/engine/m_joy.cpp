@@ -717,7 +717,50 @@ void Joy_GenerateButtonEvent(bool down, EKeyCodes which)
 	event_t event = { 0,0,0,0,0,0,0 };
 	event.type = down ? EV_KeyDown : EV_KeyUp;
 	event.data1 = which;
+	event.device = int16_t(Joy_GetEventSlot() + 1);
 	D_PostEvent(&event);
+}
+
+//===========================================================================
+//
+// gzdoom-plus: controller slots
+//
+//===========================================================================
+
+enum { MAX_JOY_SLOTS = 16 };
+static bool JoySlotUsed[MAX_JOY_SLOTS];
+static int JoyEventSlot = -1;
+bool (*Joy_SlotFilter)(int slot) = nullptr;
+
+int Joy_AllocSlot()
+{
+	for (int i = 0; i < MAX_JOY_SLOTS; ++i)
+	{
+		if (!JoySlotUsed[i])
+		{
+			JoySlotUsed[i] = true;
+			return i;
+		}
+	}
+	return -1;
+}
+
+void Joy_FreeSlot(int slot)
+{
+	if (slot >= 0 && slot < MAX_JOY_SLOTS)
+	{
+		JoySlotUsed[slot] = false;
+	}
+}
+
+void Joy_SetEventSlot(int slot)
+{
+	JoyEventSlot = slot;
+}
+
+int Joy_GetEventSlot()
+{
+	return JoyEventSlot;
 }
 
 //===========================================================================
