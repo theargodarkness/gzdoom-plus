@@ -417,6 +417,28 @@ OptionMenu "GameplayMenu" protected
 	Submenu "$OPTMNU_COMPATIBILITY",	"CompatibilityOptions"
 	Submenu "$OPTMNU_AUTOMAP",			"AutomapOptions"
 	Submenu "$OPTMNU_HUD",				"HUDOptions"
+	Submenu "$SECRETFINDERMNU_TITLE",		"SecretFinderOptions"
+}
+
+//-------------------------------------------------------------------------------------------
+//
+// gzdoom-plus: Secret Finder
+//
+//-------------------------------------------------------------------------------------------
+
+OptionMenu "SecretFinderOptions" protected
+{
+	Title "$SECRETFINDERMNU_TITLE"
+
+	Option "$SECRETFINDERMNU_GIVE",			"sv_secretfinder", "OnOff"
+	StaticText ""
+	Option "$SECRETFINDERMNU_DETECTOR",		"secretfinder_detector", "OnOff"
+	Option "$SECRETFINDERMNU_BEEP",			"secretfinder_beep", "OnOff"
+	Slider "$SECRETFINDERMNU_VOLUME",		"secretfinder_volume", 0, 1, 0.05, 2
+	Slider "$SECRETFINDERMNU_RANGE",		"secretfinder_range", 256, 4096, 128, 0
+	StaticText ""
+	Control "$CNTRLMNU_SECRETFINDER_PULSE",		"netevent secretfinder_pulse"
+	Control "$CNTRLMNU_SECRETFINDER_TOGGLE",	"toggle secretfinder_detector"
 }
 
 //-------------------------------------------------------------------------------------------
@@ -767,6 +789,10 @@ OptionMenu "OtherControlsMenu" protected
 
 	StaticText ""
 	Control    "$CNTRLMNU_AUTOMAP"         , "togglemap"
+
+	StaticText ""
+	Control    "$CNTRLMNU_SECRETFINDER_PULSE"  , "netevent secretfinder_pulse"
+	Control    "$CNTRLMNU_SECRETFINDER_TOGGLE" , "toggle secretfinder_detector"
 
 	StaticText ""
 	Control    "$CNTRLMNU_CHASECAM"        , "chase"

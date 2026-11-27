@@ -155,7 +155,7 @@ CUSTOM_CVAR(Int, am_cheat, 0, 0)
 }
 
 
-CVAR(Int, am_rotate, 0, CVAR_ARCHIVE);
+CVAR(Int, am_rotate, 1, CVAR_ARCHIVE);	// gzdoom-plus: rotate around the player by default
 CUSTOM_CVAR(Int, am_overlay, 0, CVAR_ARCHIVE)
 {
 	// stop overlay if we're told not to use it anymore.

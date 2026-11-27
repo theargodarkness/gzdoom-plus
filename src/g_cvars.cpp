@@ -149,3 +149,20 @@ CUSTOM_CVAR(Float, teamdamage, 0.f, CVAR_SERVERINFO | CVAR_NOINITCALL)
 }
 
 CVAR(Float, cl_scaleweaponfov, 1.0f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
+// gzdoom-plus: Secret Finder
+// sv_secretfinder: give every player the Secret Finder tool when they enter a map.
+CVAR(Bool, sv_secretfinder, true, CVAR_SERVERINFO | CVAR_ARCHIVE)
+// The rest are purely local presentation settings for the passive detector.
+CVAR(Bool, secretfinder_detector, true, CVAR_ARCHIVE)
+CVAR(Bool, secretfinder_beep, true, CVAR_ARCHIVE)
+CUSTOM_CVAR(Float, secretfinder_volume, 0.6f, CVAR_ARCHIVE)
+{
+	if (self < 0.f) self = 0.f;
+	else if (self > 1.f) self = 1.f;
+}
+CUSTOM_CVAR(Int, secretfinder_range, 1024, CVAR_ARCHIVE)
+{
+	if (self < 128) self = 128;
+	else if (self > 8192) self = 8192;
+}

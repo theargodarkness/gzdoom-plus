@@ -291,3 +291,8 @@ $rumble	*usesuccess			MEDIUM
 $rumble	*grunt				MEDIUM
 $rumble	*land				MEDIUM
 $rumble	*pain				HEAVY
+
+// gzdoom-plus: Secret Finder
+misc/secretfinder_beep		dssfbeep
+misc/secretfinder_pulse		dssfpuls
+misc/secretfinder_fail		dssffail
