@@ -94,6 +94,17 @@ jobs:
         fi
         echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
 
+    - name: Get OpenAL (Windows)
+      if: runner.os == 'Windows'
+      shell: bash
+      run: |
+        # Classic mode, outside of the source tree with its vcpkg manifest.
+        cd "$RUNNER_TEMP"
+        "$VCPKG_INSTALLATION_ROOT/vcpkg" install openal-soft:x64-windows
+        dll="$VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/OpenAL32.dll"
+        ls -l "$dll"
+        echo "OPENAL_DLL=$dll" >> "$GITHUB_ENV"
+
     - name: Configure
       shell: bash
       run: |
@@ -113,6 +124,9 @@ jobs:
         mkdir package
         if [[ "${{ runner.os }}" == 'Windows' ]]; then
           cp ${{ matrix.config.build_type }}/gzdoom.exe ${{ matrix.config.build_type }}/*.pk3 ${{ matrix.config.build_type }}/zmusic.dll package
+          cp -r ${{ matrix.config.build_type }}/soundfonts ${{ matrix.config.build_type }}/fm_banks package
+          # The engine loads OpenAL at run time. Without it there is no sound at all.
+          cp "$OPENAL_DLL" package/openal32.dll
         elif [[ "${{ runner.os }}" == 'macOS' ]]; then
           if [[ "${{ matrix.config.build_type }}" != 'Release' ]]; then
             mv ${{ matrix.config.build_type }}/gzdoom.app gzdoom.app

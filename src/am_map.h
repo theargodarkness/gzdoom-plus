@@ -54,6 +54,9 @@ public:
 	virtual DVector2 GetPosition() = 0;
 	virtual void startDisplay() = 0;
 
+	// gzdoom-plus: every split-screen player has their own position and zoom.
+	virtual void SelectView(int view) = 0;
+
 };
 
 void AM_StaticInit();

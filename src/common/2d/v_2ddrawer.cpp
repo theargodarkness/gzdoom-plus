@@ -222,6 +222,21 @@ DEFINE_ACTION_FUNCTION_NATIVE(DShape2D, PushTriangle, Shape2D_PushTriangle)
 int F2DDrawer::AddCommand(RenderCommand *data) 
 {
 	data->mScreenFade = screenFade;
+	if (mForcedClip)
+	{
+		if (data->mFlags & DTF_Scissor)
+		{
+			data->mScissor[0] = max(data->mScissor[0], mForcedClipRect[0]);
+			data->mScissor[1] = max(data->mScissor[1], mForcedClipRect[1]);
+			data->mScissor[2] = max(data->mScissor[0], min(data->mScissor[2], mForcedClipRect[2]));
+			data->mScissor[3] = max(data->mScissor[1], min(data->mScissor[3], mForcedClipRect[3]));
+		}
+		else
+		{
+			memcpy(data->mScissor, mForcedClipRect, sizeof(data->mScissor));
+			data->mFlags |= DTF_Scissor;
+		}
+	}
 	if (mData.Size() > 0 && data->isCompatible(mData.Last()))
 	{
 		// Merge with the last command.

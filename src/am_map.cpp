@@ -980,6 +980,25 @@ class DAutomap :public DAutomapBase
 
 	TArray<FVector2> points;
 
+	// gzdoom-plus: what a split-screen player sees of the map. The state of
+	// the selected view lives in the regular members above.
+	struct ViewState
+	{
+		bool valid = false;
+		double scale_mtof, scale_ftom;
+		int bigstate;
+		int f_x, f_y, f_w, f_h;
+		mpoint_t m_paninc;
+		double mtof_zoommul;
+		double m_x, m_y, m_x2, m_y2, m_w, m_h;
+		double old_m_w, old_m_h, old_m_x, old_m_y;
+		mpoint_t f_oldloc;
+		double mapystart, mapxstart;
+	};
+	enum { NUM_VIEWS = 4 };
+	ViewState ViewStates[NUM_VIEWS];
+	int CurrentView = 0;
+
 	// translates between frame-buffer and map distances
 	double FTOM(double x)
 	{
@@ -1053,6 +1072,7 @@ public:
 	bool clearMarks() override;
 	DVector2 GetPosition() override;
 	void startDisplay() override;
+	void SelectView(int view) override;
 
 };
 
@@ -1310,6 +1330,81 @@ void DAutomap::changeWindowLoc ()
 //
 //
 //=============================================================================
+
+//=============================================================================
+//
+// gzdoom-plus: switches to another split-screen player's view of the map
+//
+//=============================================================================
+
+void DAutomap::SelectView(int view)
+{
+	if (view == CurrentView || view < 0 || view >= NUM_VIEWS)
+	{
+		return;
+	}
+
+	ViewState &save = ViewStates[CurrentView];
+	save.valid = true;
+	save.scale_mtof = scale_mtof;
+	save.scale_ftom = scale_ftom;
+	save.bigstate = bigstate;
+	save.f_x = f_x;
+	save.f_y = f_y;
+	save.f_w = f_w;
+	save.f_h = f_h;
+	save.m_paninc = m_paninc;
+	save.mtof_zoommul = mtof_zoommul;
+	save.m_x = m_x;
+	save.m_y = m_y;
+	save.m_x2 = m_x2;
+	save.m_y2 = m_y2;
+	save.m_w = m_w;
+	save.m_h = m_h;
+	save.old_m_w = old_m_w;
+	save.old_m_h = old_m_h;
+	save.old_m_x = old_m_x;
+	save.old_m_y = old_m_y;
+	save.f_oldloc = f_oldloc;
+	save.mapystart = mapystart;
+	save.mapxstart = mapxstart;
+
+	const ViewState &load = ViewStates[view];
+	if (load.valid)
+	{
+		scale_mtof = load.scale_mtof;
+		scale_ftom = load.scale_ftom;
+		bigstate = load.bigstate;
+		f_x = load.f_x;
+		f_y = load.f_y;
+		f_w = load.f_w;
+		f_h = load.f_h;
+		m_paninc = load.m_paninc;
+		mtof_zoommul = load.mtof_zoommul;
+		m_x = load.m_x;
+		m_y = load.m_y;
+		m_x2 = load.m_x2;
+		m_y2 = load.m_y2;
+		m_w = load.m_w;
+		m_h = load.m_h;
+		old_m_w = load.old_m_w;
+		old_m_h = load.old_m_h;
+		old_m_x = load.old_m_x;
+		old_m_y = load.old_m_y;
+		f_oldloc = load.f_oldloc;
+		mapystart = load.mapystart;
+		mapxstart = load.mapxstart;
+	}
+	else
+	{
+		// A view that was never used starts out like the current one, but
+		// has to find its own player.
+		f_oldloc.x = FLT_MAX;
+		m_paninc.x = m_paninc.y = 0;
+		mtof_zoommul = 1.;
+	}
+	CurrentView = view;
+}
 
 void DAutomap::startDisplay()
 {
@@ -3259,10 +3354,12 @@ void DAutomap::drawCrosshair (const AMColor &color)
 
 void DAutomap::Drawer (int bottom)
 {
-	static uint64_t LastMS = 0;
+	// gzdoom-plus: one timer per split-screen view, as several are drawn in a frame.
+	static uint64_t ViewLastMS[NUM_VIEWS] = {};
+	uint64_t &LastMS = ViewLastMS[CurrentView];
 	// Use a delta to zoom/pan at a constant speed regardless of current FPS
 	uint64_t ms = screen->FrameTime;
-	double delta = (ms - LastMS) * 0.001;
+	double delta = min((ms - LastMS) * 0.001, 0.1);
 
 	if (!automapactive)
 		return;

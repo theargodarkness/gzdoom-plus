@@ -193,6 +193,8 @@ public:
 	TArray<RenderCommand> mData;
 	int Width, Height;
 	bool isIn2D = false;
+	bool mForcedClip = false;
+	int mForcedClipRect[4] = {};
 	bool locked = false;	// prevents clearing of the data so it can be reused multiple times (useful for screen fades)
 	float screenFade = 1.f;
 	DVector2 offset;
@@ -248,6 +250,19 @@ public:
 	void OnFrameDone();
 
 	void ClearClipRect() { clipleft = cliptop = 0; clipwidth = clipheight = -1; }
+
+	// gzdoom-plus: confines everything that gets drawn to a part of the screen,
+	// in real screen coordinates. Unlike the clip rectangle above this applies
+	// to every kind of drawing command. Used for the split-screen views.
+	void SetForcedClip(int left, int top, int right, int bottom)
+	{
+		mForcedClip = true;
+		mForcedClipRect[0] = left;
+		mForcedClipRect[1] = top;
+		mForcedClipRect[2] = right;
+		mForcedClipRect[3] = bottom;
+	}
+	void ClearForcedClip() { mForcedClip = false; }
 	void SetClipRect(int x, int y, int w, int h);
 	void GetClipRect(int* x, int* y, int* w, int* h);
 

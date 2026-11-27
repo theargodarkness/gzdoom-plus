@@ -946,6 +946,13 @@ static void D_SplitScreenDisplay()
 			continue;
 		}
 
+		ticfracs[i] = I_GetTimeFrac();
+		if (automapactive && !viewactive)
+		{
+			// This player is looking at the full automap.
+			continue;
+		}
+
 		R_SetFOV(vp, DAngle::fromDeg(player->camera->GetFOV(I_GetTimeFrac())));
 		SplitScreen_SetView(i, true);
 
@@ -977,30 +984,38 @@ static void D_SplitScreenDisplay()
 		int x, y, w, h;
 		SplitScreen_GetViewRect(i, x, y, w, h);
 
-		if (views[i] == nullptr)
+		if (player->camera == nullptr)
 		{
 			continue;
 		}
-		DrawTexture(twod, views[i], 0, 0,
-			DTA_DestWidthF, (double)fullwidth, DTA_DestHeightF, (double)fullheight,
-			DTA_FlipY, screen->RenderTextureIsFlipped(), DTA_Masked, false,
-			DTA_ClipLeft, x, DTA_ClipTop, y, DTA_ClipRight, x + w, DTA_ClipBottom, y + h,
-			TAG_DONE);
+		if (views[i] != nullptr)
+		{
+			DrawTexture(twod, views[i], 0, 0,
+				DTA_DestWidthF, (double)fullwidth, DTA_DestHeightF, (double)fullheight,
+				DTA_FlipY, screen->RenderTextureIsFlipped(), DTA_Masked, false,
+				DTA_ClipLeft, x, DTA_ClipTop, y, DTA_ClipRight, x + w, DTA_ClipBottom, y + h,
+				TAG_DONE);
+		}
 
-		if (hud_toggled)
+		if (hud_toggled && !automapactive)
 		{
 			continue;
 		}
 
-		// From here on the 2D canvas is just this player's view.
+		// From here on the 2D canvas is just this player's view, and nothing
+		// may be drawn outside of it.
 		SplitScreen_SetView(i, false);
 		twod->SetSize(w, h);
 		const DVector2 oldoffset = twod->SetOffset(DVector2(x, y));
 		twod->ClearClipRect();
+		twod->SetForcedClip(x, y, x + w, y + h);
 		StatusBar->AttachToPlayer(player);
 		StatusBar->SetScale();
 
-		V_DrawBlend(viewsecs[i]);
+		if (views[i] != nullptr)
+		{
+			V_DrawBlend(viewsecs[i]);
+		}
 		if (automapactive)
 		{
 			primaryLevel->automap->Drawer(h);
@@ -1009,7 +1024,7 @@ static void D_SplitScreenDisplay()
 		{
 			StatusBar->DrawBottomStuff(HUD_AltHud);
 			StatusBar->DrawAltHUD();
-			if (player->camera && player->camera->player && !automapactive)
+			if (views[i] != nullptr && player->camera->player && !automapactive)
 			{
 				StatusBar->DrawCrosshair(ticfracs[i]);
 			}
@@ -1023,6 +1038,7 @@ static void D_SplitScreenDisplay()
 			StatusBar->DrawTopStuff(HUD_Fullscreen);
 		}
 
+		twod->ClearForcedClip();
 		twod->SetOffset(oldoffset);
 		twod->SetSize(fullwidth, fullheight);
 		twod->ClearClipRect();

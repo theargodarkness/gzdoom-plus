@@ -29,6 +29,7 @@
 #include "v_video.h"
 #include "intrect.h"
 #include "printf.h"
+#include "am_map.h"
 #include "d_main.h"
 
 // Input state that belongs to one local player. These are all plain globals
@@ -73,6 +74,8 @@ struct FSplitInputContext
 	angle_t ViewAngle = 0;
 	int ViewPitch = 0;
 	bool KeyboardTurner = false;
+	bool AutomapActive = false;	// every player opens and closes their own automap
+	bool ViewActive = true;
 
 	void Clear()
 	{
@@ -86,6 +89,8 @@ struct FSplitInputContext
 		ViewAngle = 0;
 		ViewPitch = 0;
 		KeyboardTurner = false;
+		AutomapActive = false;
+		ViewActive = true;
 	}
 };
 
@@ -170,6 +175,8 @@ static void SaveContext(FSplitInputContext &ctx)
 	ctx.ViewAngle = LocalViewAngle;
 	ctx.ViewPitch = LocalViewPitch;
 	ctx.KeyboardTurner = LocalKeyboardTurner;
+	ctx.AutomapActive = automapactive;
+	ctx.ViewActive = viewactive;
 }
 
 static void LoadContext(const FSplitInputContext &ctx)
@@ -186,6 +193,8 @@ static void LoadContext(const FSplitInputContext &ctx)
 	LocalViewAngle = ctx.ViewAngle;
 	LocalViewPitch = ctx.ViewPitch;
 	LocalKeyboardTurner = ctx.KeyboardTurner;
+	automapactive = ctx.AutomapActive;
+	viewactive = ctx.ViewActive;
 }
 
 int SplitScreen_CurrentContext()
@@ -202,6 +211,10 @@ void SplitScreen_SetContext(int local)
 	LoadContext(Contexts[local]);
 	CurContext = local;
 	consoleplayer = LocalPnum[local];
+	if (primaryLevel != nullptr && primaryLevel->automap != nullptr)
+	{
+		primaryLevel->automap->SelectView(local);
+	}
 }
 
 // A fresh set of released buttons, with the same handlers as the real map.
