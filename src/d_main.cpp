@@ -1010,6 +1010,7 @@ static void D_SplitScreenDisplay()
 	sector_t* viewsecs[MAXSPLITPLAYERS] = {};
 	FGameTexture* views[MAXSPLITPLAYERS] = {};
 	double ticfracs[MAXSPLITPLAYERS] = {};
+	FHudProjection projections[MAXSPLITPLAYERS];
 	auto& vp = r_viewpoint;
 
 	// The captures of the previous frame have been drawn by now.
@@ -1044,6 +1045,7 @@ static void D_SplitScreenDisplay()
 			viewsecs[i] = RenderView(player);
 		}, true);
 		ticfracs[i] = vp.TicFrac;
+		projections[i] = r_HudProjection;
 
 		FTexture* capture = screen->WipeStartScreen();
 		if (capture != nullptr)
@@ -1092,6 +1094,12 @@ static void D_SplitScreenDisplay()
 		const DVector2 oldoffset = twod->SetOffset(DVector2(x, y));
 		twod->ClearClipRect();
 		twod->SetForcedClip(x, y, x + w, y + h);
+		// The HUD is drawn on a canvas of its own that covers exactly this view.
+		r_HudProjection = projections[i];
+		r_HudProjection.x = 0;
+		r_HudProjection.y = 0;
+		r_HudProjection.width = w;
+		r_HudProjection.height = h;
 		ST_SelectSplitStatusBar(i, true);
 		if (StatusBar->CPlayer != player)
 		{

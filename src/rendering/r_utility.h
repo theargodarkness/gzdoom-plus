@@ -15,6 +15,17 @@ struct FViewWindow;
 
 struct FLevelLocals;
 
+// gzdoom-plus: how the 3D view that the HUD is being drawn over was projected,
+// so that HUD code can find the place of a point in the world on the 2D canvas.
+struct FHudProjection
+{
+	bool valid = false;
+	float view[16];
+	float projection[16];
+	double x, y, width, height;		// where that view is on the 2D canvas
+};
+extern FHudProjection r_HudProjection;
+
 struct FRenderViewpoint
 {
 	FRenderViewpoint();

@@ -173,6 +173,22 @@ sector_t* RenderViewpoint(FRenderViewpoint& mainvp, AActor* camera, IntRect* bou
 		vp.Pos += eye.GetViewShift(vp.HWAngles.Yaw.Degrees());
 		di->SetupView(RenderState, vp.Pos.X, vp.Pos.Y, vp.Pos.Z, false, false);
 
+		// gzdoom-plus: remember how the main view is projected, for the HUD.
+		if (mainview && toscreen && eye_ix == 0)
+		{
+			const auto &scene = screen->mSceneViewport;
+			r_HudProjection.valid = true;
+			for (int i = 0; i < 16; ++i)
+			{
+				r_HudProjection.view[i] = float(di->VPUniforms.mViewMatrix.get()[i]);
+				r_HudProjection.projection[i] = float(di->VPUniforms.mProjectionMatrix.get()[i]);
+			}
+			r_HudProjection.x = scene.left;
+			r_HudProjection.y = screen->GetHeight() - (scene.top + scene.height);
+			r_HudProjection.width = scene.width;
+			r_HudProjection.height = scene.height;
+		}
+
 		di->ProcessScene(toscreen);
 
 		if (mainview)

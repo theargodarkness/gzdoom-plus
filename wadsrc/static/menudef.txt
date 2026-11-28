@@ -420,6 +420,88 @@ OptionValue SplitScreenLayouts
 	1, "$SPLITVAL_SIDEBYSIDE"
 }
 
+//-------------------------------------------------------------------------------------------
+//
+// gzdoom-plus: co-op points and hit markers
+//
+//-------------------------------------------------------------------------------------------
+
+OptionValue CoopPointsRanking
+{
+	0, "$OPTVAL_OFF"
+	1, "$COOPPTSVAL_KEY"
+	2, "$COOPPTSVAL_ALWAYS"
+}
+
+OptionMenu "CoopPointsOptions" protected
+{
+	Title "$COOPPTSMNU_TITLE"
+
+	Option "$COOPPTSMNU_ENABLE",			"coop_points", "OnOff"
+	StaticText " "
+	StaticText "$COOPPTSMNU_DISPLAY", 1
+	Option "$COOPPTSMNU_HUD",				"coop_points_hud", "OnOff"
+	Option "$COOPPTSMNU_POPUPS",			"coop_points_popups", "OnOff"
+	Option "$COOPPTSMNU_RANKING",			"coop_points_ranking", "CoopPointsRanking"
+	Control "$COOPPTSMNU_RANKINGKEY",		"+showscores"
+	Slider "$COOPPTSMNU_HUDSCALE",			"coop_points_hudscale", 0.5, 3, 0.1, 1
+	StaticText " "
+	StaticText "$COOPPTSMNU_KILLS", 1
+	Slider "$COOPPTSMNU_BASESCALE",			"coop_points_basescale", 0.1, 3, 0.1, 1
+	Slider "$COOPPTSMNU_BOSSMULT",			"coop_points_bossmult", 1, 5, 0.25, 2
+	StaticText " "
+	StaticText "$COOPPTSMNU_BONUSES", 1
+	StaticText "$COOPPTSMNU_BONUSNOTE"
+	Slider "$COOPPTSMNU_LONGSHOT",			"coop_points_longshot_bonus", 0, 200, 5, 0
+	Slider "$COOPPTSMNU_LONGSHOTDIST",		"coop_points_longshot_dist", 256, 4096, 128, 0
+	Slider "$COOPPTSMNU_POINTBLANK",		"coop_points_pointblank_bonus", 0, 200, 5, 0
+	Slider "$COOPPTSMNU_POINTBLANKDIST",	"coop_points_pointblank_dist", 32, 512, 16, 0
+	Slider "$COOPPTSMNU_MELEE",				"coop_points_melee_bonus", 0, 300, 5, 0
+	Slider "$COOPPTSMNU_BARREL",			"coop_points_barrel_bonus", 0, 200, 5, 0
+	Slider "$COOPPTSMNU_OVERKILL",			"coop_points_overkill_bonus", 0, 200, 5, 0
+	StaticText " "
+	StaticText "$COOPPTSMNU_CHAINS", 1
+	Slider "$COOPPTSMNU_MULTIBONUS",		"coop_points_multikill_bonus", 0, 500, 10, 0
+	Slider "$COOPPTSMNU_MULTITIME",			"coop_points_multikill_time", 0.5, 5, 0.25, 2
+	Slider "$COOPPTSMNU_COMBOSTEP",			"coop_points_combo_step", 0, 1, 0.05, 2
+	Slider "$COOPPTSMNU_COMBOMAX",			"coop_points_combo_max", 1, 10, 0.5, 1
+	Slider "$COOPPTSMNU_COMBOTIME",			"coop_points_combo_time", 1, 15, 0.5, 1
+	StaticText " "
+	StaticText "$COOPPTSMNU_OTHER", 1
+	Slider "$COOPPTSMNU_ASSIST",			"coop_points_assist", 0, 100, 5, 0
+	Slider "$COOPPTSMNU_ASSISTSHARE",		"coop_points_assist_minshare", 5, 100, 5, 0
+	Slider "$COOPPTSMNU_DEATH",				"coop_points_deathpenalty", 0, 100, 5, 0
+}
+
+OptionValue HitMarkerStyles
+{
+	0, "$HITMARKVAL_DIAGONAL"
+	1, "$HITMARKVAL_STRAIGHT"
+	2, "$HITMARKVAL_DOT"
+}
+
+OptionMenu "HitMarkerOptions" protected
+{
+	Title "$HITMARKMNU_TITLE"
+
+	Option "$HITMARKMNU_ENABLE",			"hitmarker", "OnOff"
+	Option "$HITMARKMNU_STYLE",				"hitmarker_style", "HitMarkerStyles"
+	Slider "$HITMARKMNU_SIZE",				"hitmarker_size", 0.25, 4, 0.25, 2
+	Slider "$HITMARKMNU_TIME",				"hitmarker_time", 0.05, 2, 0.05, 2
+	Slider "$HITMARKMNU_ALPHA",				"hitmarker_alpha", 0.1, 1, 0.1, 1
+	ColorPicker "$HITMARKMNU_COLOR",		"hitmarker_color"
+	ColorPicker "$HITMARKMNU_KILLCOLOR",	"hitmarker_killcolor"
+	StaticText " "
+	Option "$HITMARKMNU_SOUND",				"hitmarker_sound", "OnOff"
+	Slider "$HITMARKMNU_VOLUME",			"hitmarker_volume", 0, 1, 0.05, 2
+	StaticText " "
+	Option "$HITMARKMNU_NUMBERS",			"damagenumbers", "OnOff"
+	Slider "$HITMARKMNU_NUMBERSCALE",		"damagenumbers_scale", 0.5, 4, 0.25, 2
+	Slider "$HITMARKMNU_NUMBERTIME",		"damagenumbers_time", 0.2, 3, 0.1, 1
+	ColorPicker "$HITMARKMNU_NUMBERCOLOR",	"damagenumbers_color"
+	ColorPicker "$HITMARKMNU_NUMBERKILLCOLOR",	"damagenumbers_killcolor"
+}
+
 OptionValue MinimapPositions
 {
 	0, "$MINIMAPVAL_TOPRIGHT"
@@ -480,6 +562,8 @@ OptionMenu "SplitScreenOptions" protected
 	Control "$CNTRLMNU_TOGGLEOUTLINES",		"toggle r_playeroutlines"
 	StaticText " "
 	Submenu "$MINIMAPMNU_TITLE",			"MinimapOptions"
+	Submenu "$COOPPTSMNU_TITLE",			"CoopPointsOptions"
+	Submenu "$HITMARKMNU_TITLE",			"HitMarkerOptions"
 	StaticText " "
 	StaticText "$SPLITMNU_NOTE1"
 	StaticText "$SPLITMNU_NOTE2"
@@ -1371,6 +1455,8 @@ OptionMenu "HUDOptions" protected
 {
 	Title "$HUDMNU_TITLE"
 	Submenu "$MINIMAPMNU_TITLE",			"MinimapOptions"
+	Submenu "$HITMARKMNU_TITLE",			"HitMarkerOptions"
+	Submenu "$COOPPTSMNU_TITLE",			"CoopPointsOptions"
 	StaticText " "
 	Option "$HUDMNU_NAMETAGS",				"displaynametags", "DisplayTagsTypes"
 	Option "$HUDMNU_NAMETAGCOLOR",			"nametagcolor", "TextColors", "displaynametags"

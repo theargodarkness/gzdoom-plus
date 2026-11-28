@@ -291,3 +291,7 @@ $rumble	*usesuccess			MEDIUM
 $rumble	*grunt				MEDIUM
 $rumble	*land				MEDIUM
 $rumble	*pain				HEAVY
+
+// gzdoom-plus: hit markers
+misc/hitmarker_hit		dshitmrk
+misc/hitmarker_kill		dshitkil

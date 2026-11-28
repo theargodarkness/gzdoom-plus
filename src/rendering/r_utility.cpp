@@ -167,6 +167,7 @@ FRenderViewpoint::FRenderViewpoint()
 	showviewer = false;
 }
 
+FHudProjection r_HudProjection;
 FRenderViewpoint r_viewpoint;
 FViewWindow		r_viewwindow;
 

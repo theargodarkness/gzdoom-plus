@@ -53,6 +53,8 @@ enum
 };
 
 
+EXTERN_CVAR(Bool, coop_points)
+EXTERN_CVAR(Int, coop_points_ranking)
 EXTERN_CVAR (Bool, sb_cooperative_enable)
 EXTERN_CVAR (Bool, sb_deathmatch_enable)
 EXTERN_CVAR (Bool, sb_teamdeathmatch_enable)
@@ -251,7 +253,8 @@ void CT_Drawer (void)
 		 players[consoleplayer].camera->health <= 0 ||
 		 SB_ForceActive))
 	{
-		bool skipit = false;
+		// gzdoom-plus: the co-op points ranking takes the place of the scoreboard.
+		bool skipit = coop_points && coop_points_ranking != 0 && multiplayer && !deathmatch && gamestate == GS_LEVEL;
 		if (gamestate == GS_CUTSCENE)
 		{
 			// todo: check for summary screen

@@ -363,6 +363,12 @@ class CoopStatusScreen : StatusScreen
 			drawTimeScaled(displayFont, kills_x, y, cnt_time, FontScale, textcolor);
 			drawTimeScaled(displayFont, secret_x, y, cnt_total_time, FontScale, textcolor);
 		}
+
+		// gzdoom-plus: the co-op points of the level, once the counting is done.
+		if (ng_state >= 8)
+		{
+			CoopPointsResults.DrawResults(displayFont, FontScale, icon_x, secret_x + 8 * CleanXfac, y + height + 8 * CleanYfac);
+		}
 	}
 
 	override void drawStats ()

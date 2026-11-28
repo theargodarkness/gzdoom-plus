@@ -149,3 +149,101 @@ CUSTOM_CVAR(Float, teamdamage, 0.f, CVAR_SERVERINFO | CVAR_NOINITCALL)
 }
 
 CVAR(Float, cl_scaleweaponfov, 1.0f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
+//==========================================================================
+//
+// gzdoom-plus: co-op points
+//
+// A friendly competition inside co-op: kills earn points, depending on what
+// was killed and how. Points are counted per level. The rules are in
+// wadsrc/static/zscript/cooppoints.zs.
+//
+//==========================================================================
+
+CVAR(Bool, coop_points, true, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Points for a kill: the monster's starting health times this.
+CVAR(Float, coop_points_basescale, 0.5f, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Float, coop_points_bossmult, 1.5f, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Bonuses, in percent of the kill's base points. 0 turns one off.
+CVAR(Int, coop_points_longshot_dist, 1024, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_longshot_bonus, 50, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_pointblank_dist, 128, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_pointblank_bonus, 25, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_melee_bonus, 100, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_barrel_bonus, 50, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_overkill_bonus, 25, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Kills in quick succession: a fixed bonus for every kill after the first.
+CVAR(Float, coop_points_multikill_time, 1.5f, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_multikill_bonus, 25, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Combo: every kill within the time limit of the last raises the multiplier.
+CVAR(Float, coop_points_combo_time, 4.f, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Float, coop_points_combo_step, 0.1f, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Float, coop_points_combo_max, 3.f, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Assists: percent of the base points, for players who did at least
+// 'minshare' percent of the monster's health in damage without killing it.
+CVAR(Int, coop_points_assist, 40, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Int, coop_points_assist_minshare, 25, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Dying costs this many percent of the player's points.
+CVAR(Int, coop_points_deathpenalty, 10, CVAR_SERVERINFO | CVAR_ARCHIVE)
+
+// Presentation.
+CVAR(Bool, coop_points_hud, true, CVAR_ARCHIVE)
+CVAR(Bool, coop_points_popups, true, CVAR_ARCHIVE)
+CVAR(Int, coop_points_ranking, 1, CVAR_ARCHIVE)		// 0 = never, 1 = while the scoreboard key is held, 2 = always
+CUSTOM_CVAR(Float, coop_points_hudscale, 1.f, CVAR_ARCHIVE)
+{
+	if (self < 0.5f) self = 0.5f;
+	else if (self > 3.f) self = 3.f;
+}
+
+//==========================================================================
+//
+// gzdoom-plus: hit markers
+//
+//==========================================================================
+
+CVAR(Bool, hitmarker, true, CVAR_ARCHIVE)
+CVAR(Int, hitmarker_style, 0, CVAR_ARCHIVE)			// 0 = diagonal ticks, 1 = straight ticks, 2 = dot
+CVAR(Color, hitmarker_color, 0xffffff, CVAR_ARCHIVE)
+CVAR(Color, hitmarker_killcolor, 0xff3020, CVAR_ARCHIVE)
+CUSTOM_CVAR(Float, hitmarker_size, 1.f, CVAR_ARCHIVE)
+{
+	if (self < 0.25f) self = 0.25f;
+	else if (self > 4.f) self = 4.f;
+}
+CUSTOM_CVAR(Float, hitmarker_time, 0.25f, CVAR_ARCHIVE)	// seconds
+{
+	if (self < 0.05f) self = 0.05f;
+	else if (self > 2.f) self = 2.f;
+}
+CUSTOM_CVAR(Float, hitmarker_alpha, 0.9f, CVAR_ARCHIVE)
+{
+	if (self < 0.1f) self = 0.1f;
+	else if (self > 1.f) self = 1.f;
+}
+CVAR(Bool, hitmarker_sound, true, CVAR_ARCHIVE)
+CUSTOM_CVAR(Float, hitmarker_volume, 0.5f, CVAR_ARCHIVE)
+{
+	if (self < 0.f) self = 0.f;
+	else if (self > 1.f) self = 1.f;
+}
+
+CVAR(Bool, damagenumbers, true, CVAR_ARCHIVE)
+CVAR(Color, damagenumbers_color, 0xffe060, CVAR_ARCHIVE)
+CVAR(Color, damagenumbers_killcolor, 0xff3020, CVAR_ARCHIVE)
+CUSTOM_CVAR(Float, damagenumbers_scale, 1.f, CVAR_ARCHIVE)
+{
+	if (self < 0.5f) self = 0.5f;
+	else if (self > 4.f) self = 4.f;
+}
+CUSTOM_CVAR(Float, damagenumbers_time, 0.8f, CVAR_ARCHIVE)	// seconds
+{
+	if (self < 0.2f) self = 0.2f;
+	else if (self > 3.f) self = 3.f;
+}

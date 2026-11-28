@@ -599,6 +599,8 @@ struct Screen native
 	native static void ClearClipRect();
 	native static int, int, int, int GetClipRect();
 	native static int, int, int, int GetViewWindow();
+	// gzdoom-plus: where a point in the world is on the 2D canvas. False if it is behind the camera.
+	native static bool, double, double WorldToHud(Vector3 pos);
 	native static double, double, double, double GetFullscreenRect(double vwidth, double vheight, int fsmode);
 	native static Vector2 SetOffset(double x, double y);
 	native static void ClearScreen(color col = 0);

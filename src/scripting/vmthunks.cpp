@@ -49,6 +49,7 @@
 #include "p_setup.h"
 #include "am_map.h"
 #include "v_video.h"
+#include "r_utility.h"
 #include "gi.h"
 #include "utf8.h"
 #include "fontinternals.h"
@@ -2744,6 +2745,45 @@ DEFINE_ACTION_FUNCTION(_Screen, GetViewWindow)
 	if (numret > 2) ret[2].SetInt(viewwidth);
 	if (numret > 3) ret[3].SetInt(viewheight);
 	return min(numret, 4);
+}
+
+// gzdoom-plus: where a point in the world is on the 2D canvas, going by the
+// 3D view that was last drawn for the HUD in question.
+// Returns false for points behind the camera.
+DEFINE_ACTION_FUNCTION(_Screen, WorldToHud)
+{
+	PARAM_PROLOGUE;
+	PARAM_FLOAT(x);
+	PARAM_FLOAT(y);
+	PARAM_FLOAT(z);
+
+	bool ok = false;
+	double sx = 0, sy = 0;
+	const auto &hp = r_HudProjection;
+	if (hp.valid)
+	{
+		// The renderer's axes: x, height, y.
+		const float world[4] = { float(x), float(z), float(y), 1.f };
+		float eye[4], clip[4];
+		for (int i = 0; i < 4; ++i)
+		{
+			eye[i] = hp.view[i] * world[0] + hp.view[4 + i] * world[1] + hp.view[8 + i] * world[2] + hp.view[12 + i] * world[3];
+		}
+		for (int i = 0; i < 4; ++i)
+		{
+			clip[i] = hp.projection[i] * eye[0] + hp.projection[4 + i] * eye[1] + hp.projection[8 + i] * eye[2] + hp.projection[12 + i] * eye[3];
+		}
+		if (clip[3] > 0.001f)
+		{
+			ok = true;
+			sx = hp.x + (clip[0] / clip[3] * 0.5 + 0.5) * hp.width;
+			sy = hp.y + (0.5 - clip[1] / clip[3] * 0.5) * hp.height;
+		}
+	}
+	if (numret > 0) ret[0].SetInt(ok);
+	if (numret > 1) ret[1].SetFloat(sx);
+	if (numret > 2) ret[2].SetFloat(sy);
+	return min(numret, 3);
 }
 
 DEFINE_ACTION_FUNCTION(_Console, MidPrint)
