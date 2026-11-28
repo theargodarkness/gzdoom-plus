@@ -33,6 +33,7 @@
 **
 */
 
+#include "g_splitscreen.h"
 #include "doomtype.h"
 #include "basics.h"
 #include "doomstat.h"
@@ -1080,7 +1081,9 @@ public:
 
 		if(state != HUD_AltHud)
 		{
-			if(hud != lastHud)
+			// gzdoom-plus: the commands cache what they show inside the script,
+			// which all split-screen status bars share. Refresh them for this bar's player.
+			if(hud != lastHud || SplitScreen_Active())
 			{
 				script->huds[hud]->Tick(NULL, this, true);
 				// Restore scaling if need be.

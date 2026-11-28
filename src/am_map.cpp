@@ -998,6 +998,17 @@ class DAutomap :public DAutomapBase
 	enum { NUM_VIEWS = 4 };
 	ViewState ViewStates[NUM_VIEWS];
 	int CurrentView = 0;
+	void SaveViewState(ViewState &save) const;
+	void LoadViewState(const ViewState &load);
+
+	// gzdoom-plus: the minimap borrows the automap's drawing code.
+	bool MinimapMode = false;
+	bool MinimapRotate = false;
+	bool isRotated() const
+	{
+		if (MinimapMode) return MinimapRotate;
+		return am_rotate == 1 || (am_rotate == 2 && viewactive);
+	}
 
 	// translates between frame-buffer and map distances
 	double FTOM(double x)
@@ -1073,6 +1084,7 @@ public:
 	DVector2 GetPosition() override;
 	void startDisplay() override;
 	void SelectView(int view) override;
+	void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate) override;
 
 };
 
@@ -1238,7 +1250,7 @@ void DAutomap::calcMinMaxMtoF()
 
 void DAutomap::ClipRotatedExtents (double pivotx, double pivoty)
 {
-	if (am_rotate == 0 || (am_rotate == 2 && !viewactive))
+	if (!isRotated())
 	{
 		if (m_x + m_w/2 > max_x)
 			m_x = max_x - m_w/2;
@@ -1312,7 +1324,7 @@ void DAutomap::changeWindowLoc ()
 
 	oincx = incx = m_paninc.x * twod->GetWidth() / 320;
 	oincy = incy = m_paninc.y * twod->GetHeight() / 200;
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (isRotated())
 	{
 		rotate(&incx, &incy, players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90.));
 	}
@@ -1337,14 +1349,8 @@ void DAutomap::changeWindowLoc ()
 //
 //=============================================================================
 
-void DAutomap::SelectView(int view)
+void DAutomap::SaveViewState(ViewState &save) const
 {
-	if (view == CurrentView || view < 0 || view >= NUM_VIEWS)
-	{
-		return;
-	}
-
-	ViewState &save = ViewStates[CurrentView];
 	save.valid = true;
 	save.scale_mtof = scale_mtof;
 	save.scale_ftom = scale_ftom;
@@ -1368,32 +1374,45 @@ void DAutomap::SelectView(int view)
 	save.f_oldloc = f_oldloc;
 	save.mapystart = mapystart;
 	save.mapxstart = mapxstart;
+}
 
-	const ViewState &load = ViewStates[view];
-	if (load.valid)
+void DAutomap::LoadViewState(const ViewState &load)
+{
+	scale_mtof = load.scale_mtof;
+	scale_ftom = load.scale_ftom;
+	bigstate = load.bigstate;
+	f_x = load.f_x;
+	f_y = load.f_y;
+	f_w = load.f_w;
+	f_h = load.f_h;
+	m_paninc = load.m_paninc;
+	mtof_zoommul = load.mtof_zoommul;
+	m_x = load.m_x;
+	m_y = load.m_y;
+	m_x2 = load.m_x2;
+	m_y2 = load.m_y2;
+	m_w = load.m_w;
+	m_h = load.m_h;
+	old_m_w = load.old_m_w;
+	old_m_h = load.old_m_h;
+	old_m_x = load.old_m_x;
+	old_m_y = load.old_m_y;
+	f_oldloc = load.f_oldloc;
+	mapystart = load.mapystart;
+	mapxstart = load.mapxstart;
+}
+
+void DAutomap::SelectView(int view)
+{
+	if (view == CurrentView || view < 0 || view >= NUM_VIEWS)
 	{
-		scale_mtof = load.scale_mtof;
-		scale_ftom = load.scale_ftom;
-		bigstate = load.bigstate;
-		f_x = load.f_x;
-		f_y = load.f_y;
-		f_w = load.f_w;
-		f_h = load.f_h;
-		m_paninc = load.m_paninc;
-		mtof_zoommul = load.mtof_zoommul;
-		m_x = load.m_x;
-		m_y = load.m_y;
-		m_x2 = load.m_x2;
-		m_y2 = load.m_y2;
-		m_w = load.m_w;
-		m_h = load.m_h;
-		old_m_w = load.old_m_w;
-		old_m_h = load.old_m_h;
-		old_m_x = load.old_m_x;
-		old_m_y = load.old_m_y;
-		f_oldloc = load.f_oldloc;
-		mapystart = load.mapystart;
-		mapxstart = load.mapxstart;
+		return;
+	}
+
+	SaveViewState(ViewStates[CurrentView]);
+	if (ViewStates[view].valid)
+	{
+		LoadViewState(ViewStates[view]);
 	}
 	else
 	{
@@ -1404,6 +1423,77 @@ void DAutomap::SelectView(int view)
 		mtof_zoommul = 1.;
 	}
 	CurrentView = view;
+}
+
+//=============================================================================
+//
+// gzdoom-plus: minimap
+//
+// Draws the surroundings of the console player with the automap's own
+// drawing code, into a square somewhere on the 2D canvas. The automap's
+// position and zoom are left alone.
+//
+//=============================================================================
+
+void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate)
+{
+	auto cam = players[consoleplayer].camera;
+	if (cam == nullptr || size < 16 || range <= 0)
+	{
+		return;
+	}
+
+	ViewState saved;
+	SaveViewState(saved);
+	const auto oldclip = twod->NarrowForcedClip(x, y, x + size, y + size);
+	MinimapMode = true;
+	MinimapRotate = rotate;
+
+	f_x = x;
+	f_y = y;
+	f_w = f_h = size;
+	scale_mtof = size / range;
+	scale_ftom = 1. / scale_mtof;
+	m_w = FTOM(f_w);
+	m_h = FTOM(f_h);
+	const DVector3 pos = cam->InterpolatedPosition(r_viewpoint.TicFrac);
+	m_x = pos.X - m_w / 2;
+	m_y = pos.Y - m_h / 2;
+	m_x2 = m_x + m_w;
+	m_y2 = m_y + m_h;
+
+	if (am_portaloverlay)
+	{
+		sector_t *sec;
+		double vh = players[consoleplayer].viewheight;
+		cam->GetPortalTransition(vh, &sec);
+		MapPortalGroup = sec->PortalGroup;
+	}
+	else MapPortalGroup = 0;
+	AM_initColors(true);
+
+	Dim(twod, 0, float(clamp(bgalpha, 0., 1.)), x, y, size, size);
+
+	const bool allmap = (Level->flags2 & LEVEL2_ALLMAP) != 0;
+	const bool allthings = allmap && players[consoleplayer].mo != nullptr && players[consoleplayer].mo->FindInventory(NAME_PowerScanner, true) != nullptr;
+	drawWalls(allmap);
+	drawPlayers();
+	if (G_SkillProperty(SKILLP_EasyKey) || am_showkeys_always)
+		drawKeys();
+	if ((am_cheat >= 2 && am_cheat != 4) || allthings)
+		drawThings();
+	drawAuthorMarkers();
+
+	// A thin frame around it.
+	const PalEntry frame = 0xff808080;
+	twod->AddLine(DVector2(x, y), DVector2(x + size - 1, y), nullptr, frame);
+	twod->AddLine(DVector2(x, y + size - 1), DVector2(x + size - 1, y + size - 1), nullptr, frame);
+	twod->AddLine(DVector2(x, y), DVector2(x, y + size - 1), nullptr, frame);
+	twod->AddLine(DVector2(x + size - 1, y), DVector2(x + size - 1, y + size - 1), nullptr, frame);
+
+	MinimapMode = false;
+	twod->RestoreForcedClip(oldclip);
+	LoadViewState(saved);
 }
 
 void DAutomap::startDisplay()
@@ -1628,7 +1718,7 @@ void DAutomap::doFollowPlayer ()
 			// do the parallax parchment scrolling.
 			sx = (ampos.X - f_oldloc.x);
 			sy = (f_oldloc.y - ampos.Y);
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (isRotated())
 			{
 				rotate(&sx, &sy, cam->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90));
 			}
@@ -1950,7 +2040,7 @@ void DAutomap::drawGrid (int color)
 		ml.b.x = x;
 		ml.a.y = miny - exty;
 		ml.b.y = ml.a.y + minlen;
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (isRotated())
 		{
 			rotatePoint (&ml.a.x, &ml.a.y);
 			rotatePoint (&ml.b.x, &ml.b.y);
@@ -1970,7 +2060,7 @@ void DAutomap::drawGrid (int color)
 		ml.b.x = ml.a.x + minlen;
 		ml.a.y = y;
 		ml.b.y = y;
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (isRotated())
 		{
 			rotatePoint (&ml.a.x, &ml.a.y);
 			rotatePoint (&ml.b.x, &ml.b.y);
@@ -2144,7 +2234,7 @@ void DAutomap::drawSubsectors()
 		{
 			mpoint_t pt = { sub->firstline[j].v1->fX(),
 							sub->firstline[j].v1->fY() };
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (isRotated())
 			{
 				rotatePoint(&pt.x, &pt.y);
 			}
@@ -2240,7 +2330,7 @@ void DAutomap::drawSubsectors()
 			rotate(&originpt.x, &originpt.y, rotation);
 		}
 		// Apply the automap's rotation to the texture origin.
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (isRotated())
 		{
 			rotation = rotation + DAngle::fromDeg(90.) - players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 			rotatePoint(&originpt.x, &originpt.y);
@@ -2363,7 +2453,7 @@ void DAutomap::drawSeg(seg_t *seg, const AMColor &color)
 	l.b.x = seg->v2->fX();
 	l.b.y = seg->v2->fY();
 
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (isRotated())
 	{
 		rotatePoint (&l.a.x, &l.a.y);
 		rotatePoint (&l.b.x, &l.b.y);
@@ -2379,7 +2469,7 @@ void DAutomap::drawPolySeg(FPolySeg *seg, const AMColor &color)
 	l.b.x = seg->v2.pos.X;
 	l.b.y = seg->v2.pos.Y;
 
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (isRotated())
 	{
 		rotatePoint (&l.a.x, &l.a.y);
 		rotatePoint (&l.b.x, &l.b.y);
@@ -2682,7 +2772,7 @@ void DAutomap::drawWalls (bool allmap)
 			l.b.x = (line.v2->fX() + offset.X);
 			l.b.y = (line.v2->fY() + offset.Y);
 
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (isRotated())
 			{
 				rotatePoint(&l.a.x, &l.a.y);
 				rotatePoint(&l.b.x, &l.b.y);
@@ -2915,7 +3005,7 @@ void DAutomap::drawPlayers ()
 		DVector2 pos = players[consoleplayer].mo->InterpolatedPosition(r_viewpoint.TicFrac).XY();
 		pt.x = pos.X;
 		pt.y = pos.Y;
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (isRotated())
 		{
 			angle = DAngle::fromDeg(90.);
 			rotatePoint (&pt.x, &pt.y);
@@ -2983,7 +3073,7 @@ void DAutomap::drawPlayers ()
 
 			angle = p->mo->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 
-			if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+			if (isRotated())
 			{
 				rotatePoint (&pt.x, &pt.y);
 				angle -= players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90.);
@@ -3024,7 +3114,7 @@ void DAutomap::drawKeys ()
 
 		angle = key->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 
-		if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+		if (isRotated())
 		{
 			rotatePoint (&p.x, &p.y);
 			angle += -players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw + DAngle::fromDeg(90.);
@@ -3084,7 +3174,7 @@ void DAutomap::drawThings ()
 						frame = &SpriteFrames[spriteIndex];
 						DAngle angle = DAngle::fromDeg(270.) - t->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - t->SpriteRotation; 
 						if (frame->Texture[0] != frame->Texture[1]) angle += DAngle::fromDeg(180. / 16);
-						if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+						if (isRotated())
 						{
 							angle += players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw - DAngle::fromDeg(90.);
 						}
@@ -3109,7 +3199,7 @@ void DAutomap::drawThings ()
 			drawTriangle:
 					angle = t->InterpolatedAngles(r_viewpoint.TicFrac).Yaw;
 
-					if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+					if (isRotated())
 					{
 						rotatePoint (&p.x, &p.y);
 						angle += -players[consoleplayer].camera->InterpolatedAngles(r_viewpoint.TicFrac).Yaw + DAngle::fromDeg(90.);
@@ -3198,7 +3288,7 @@ void DAutomap::DrawMarker (FGameTexture *tex, double x, double y, int yadjust,
 		flip = !flip;
 		xscale = -xscale;
 	}
-	if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+	if (isRotated())
 	{
 		rotatePoint (&x, &y);
 	}
@@ -3249,7 +3339,7 @@ void DAutomap::drawMarks ()
 				double x = markpoints[i].x;
 				double y = markpoints[i].y;
 
-				if (am_rotate == 1 || (am_rotate == 2 && viewactive))
+				if (isRotated())
 				{
 					rotatePoint (&x, &y);
 				}

@@ -1117,15 +1117,19 @@ class Inventory : Actor
 
 	void UpdateLocalPickupStatus()
 	{
-		DisableLocalRendering(consoleplayer, pickedUp[consoleplayer]);
+		// gzdoom-plus: all players, as any of them can have a split-screen view.
+		for (int i; i < MAXPLAYERS; ++i)
+			DisableLocalRendering(i, pickedUp[i]);
 	}
 
 	// When items are dropped, clear their local pick ups.
 	void ClearLocalPickUps()
 	{
-		DisableLocalRendering(consoleplayer, false);
 		for (int i; i < MAXPLAYERS; ++i)
+		{
+			DisableLocalRendering(i, false);
 			pickedUp[i] = false;
+		}
 	}
 
 	// Client picked up this item. Mark it as invisible to that specific player and

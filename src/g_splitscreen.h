@@ -57,6 +57,11 @@ void SplitScreen_RunTiccmds(int tic);		// G_Ticker: hand those commands to the p
 // Returns space for 'bytes' bytes, or null when nothing is being captured.
 uint8_t *SplitScreen_CaptureNetBytes(size_t bytes);
 
+// Status bars (shared_sbar.cpp) ---------------------------------------------
+
+bool ST_SelectSplitStatusBar(int local, bool create);
+void SplitScreen_TickStatusBars();		// P_Ticker: the bars of players 2+
+
 // Rendering ----------------------------------------------------------------
 
 bool SplitScreen_ShouldRender();						// draw split views this frame?

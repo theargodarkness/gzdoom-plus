@@ -263,6 +263,38 @@ public:
 		mForcedClipRect[3] = bottom;
 	}
 	void ClearForcedClip() { mForcedClip = false; }
+
+	// Narrows the forced clip to a rectangle given in canvas coordinates.
+	// Returns the previous state for RestoreForcedClip.
+	struct ForcedClipState
+	{
+		bool on;
+		int rect[4];
+	};
+	ForcedClipState NarrowForcedClip(int left, int top, int right, int bottom)
+	{
+		ForcedClipState old = { mForcedClip, { mForcedClipRect[0], mForcedClipRect[1], mForcedClipRect[2], mForcedClipRect[3] } };
+		left += int(offset.X);
+		right += int(offset.X);
+		top += int(offset.Y);
+		bottom += int(offset.Y);
+		if (mForcedClip)
+		{
+			left = left > mForcedClipRect[0] ? left : mForcedClipRect[0];
+			top = top > mForcedClipRect[1] ? top : mForcedClipRect[1];
+			right = right < mForcedClipRect[2] ? right : mForcedClipRect[2];
+			bottom = bottom < mForcedClipRect[3] ? bottom : mForcedClipRect[3];
+			if (right < left) right = left;
+			if (bottom < top) bottom = top;
+		}
+		SetForcedClip(left, top, right, bottom);
+		return old;
+	}
+	void RestoreForcedClip(const ForcedClipState &state)
+	{
+		mForcedClip = state.on;
+		memcpy(mForcedClipRect, state.rect, sizeof(mForcedClipRect));
+	}
 	void SetClipRect(int x, int y, int w, int h);
 	void GetClipRect(int* x, int* y, int* w, int* h);
 

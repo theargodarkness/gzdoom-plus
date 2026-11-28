@@ -420,6 +420,19 @@ OptionValue SplitScreenLayouts
 	1, "$SPLITVAL_SIDEBYSIDE"
 }
 
+OptionMenu "MinimapOptions" protected
+{
+	Title "$MINIMAPMNU_TITLE"
+
+	Option "$MINIMAPMNU_SHOW",				"minimap", "OnOff"
+	Slider "$MINIMAPMNU_SIZE",				"minimap_size", 10, 60, 2, 0
+	Slider "$MINIMAPMNU_RANGE",				"minimap_range", 256, 8192, 128, 0
+	Slider "$MINIMAPMNU_ALPHA",				"minimap_alpha", 0, 1, 0.1, 1
+	Option "$MINIMAPMNU_ROTATE",			"minimap_rotate", "OnOff"
+	StaticText " "
+	Control "$CNTRLMNU_TOGGLEMINIMAP",		"toggle minimap"
+}
+
 OptionMenu "SplitScreenOptions" protected
 {
 	Title "$SPLITMNU_TITLE"
@@ -427,6 +440,14 @@ OptionMenu "SplitScreenOptions" protected
 	Option "$SPLITMNU_PLAYERS",				"splitscreen", "SplitScreenPlayers"
 	Option "$SPLITMNU_LAYOUT",				"splitscreen_layout", "SplitScreenLayouts"
 	Option "$SPLITMNU_KEYBOARD",			"splitscreen_keyboard", "YesNo"
+	Option "$SPLITMNU_LOCALITEMS",			"splitscreen_localitems", "YesNo"
+	StaticText " "
+	Option "$SPLITMNU_OUTLINES",			"r_playeroutlines", "OnOff"
+	Slider "$SPLITMNU_OUTLINEWIDTH",		"r_playeroutlines_width", 1, 8, 0.5, 1
+	Slider "$SPLITMNU_OUTLINEALPHA",		"r_playeroutlines_alpha", 0.1, 1, 0.1, 1
+	Control "$CNTRLMNU_TOGGLEOUTLINES",		"toggle r_playeroutlines"
+	StaticText " "
+	Submenu "$MINIMAPMNU_TITLE",			"MinimapOptions"
 	StaticText " "
 	StaticText "$SPLITMNU_NOTE1"
 	StaticText "$SPLITMNU_NOTE2"
@@ -803,6 +824,8 @@ OptionMenu "OtherControlsMenu" protected
 
 	StaticText ""
 	Control    "$CNTRLMNU_AUTOMAP"         , "togglemap"
+	Control    "$CNTRLMNU_TOGGLEMINIMAP"   , "toggle minimap"
+	Control    "$CNTRLMNU_TOGGLEOUTLINES"  , "toggle r_playeroutlines"
 
 	StaticText ""
 	Control    "$CNTRLMNU_CHASECAM"        , "chase"
@@ -1315,6 +1338,8 @@ OptionValue ZDoomStrife
 OptionMenu "HUDOptions" protected
 {
 	Title "$HUDMNU_TITLE"
+	Submenu "$MINIMAPMNU_TITLE",			"MinimapOptions"
+	StaticText " "
 	Option "$HUDMNU_NAMETAGS",				"displaynametags", "DisplayTagsTypes"
 	Option "$HUDMNU_NAMETAGCOLOR",			"nametagcolor", "TextColors", "displaynametags"
 	Option "$HUDMNU_OLDOUCH",				"st_oldouch", "OnOff"

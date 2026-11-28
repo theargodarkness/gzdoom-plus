@@ -900,6 +900,48 @@ static void End2DAndUpdate()
 
 //==========================================================================
 //
+// gzdoom-plus: minimap
+//
+// A small map of the surroundings in the top right corner of the view. It
+// is drawn onto the current 2D canvas, which is either the whole screen or
+// one split-screen view.
+//
+//==========================================================================
+
+CVAR(Bool, minimap, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, minimap_rotate, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CUSTOM_CVAR(Int, minimap_size, 28, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// percent of the view's height
+{
+	if (self < 10) self = 10;
+	else if (self > 60) self = 60;
+}
+CUSTOM_CVAR(Int, minimap_range, 1024, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// map units across
+{
+	if (self < 256) self = 256;
+	else if (self > 8192) self = 8192;
+}
+CUSTOM_CVAR(Float, minimap_alpha, 0.5f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// opacity of the background
+{
+	if (self < 0.f) self = 0.f;
+	else if (self > 1.f) self = 1.f;
+}
+
+static void D_DrawMinimap()
+{
+	if (!minimap || automapactive || gamestate != GS_LEVEL || primaryLevel->automap == nullptr)
+	{
+		return;
+	}
+
+	const int width = twod->GetWidth();
+	const int height = twod->GetHeight();
+	const int size = min(width, height) * minimap_size / 100;
+	const int margin = max(4, height / 60);
+	primaryLevel->automap->DrawMinimap(width - size - margin, margin, size, minimap_range, minimap_alpha, minimap_rotate);
+}
+
+//==========================================================================
+//
 // gzdoom-plus: D_SplitScreenDisplay
 //
 // Draws one view per local player. Every view goes through the regular
@@ -1009,7 +1051,11 @@ static void D_SplitScreenDisplay()
 		const DVector2 oldoffset = twod->SetOffset(DVector2(x, y));
 		twod->ClearClipRect();
 		twod->SetForcedClip(x, y, x + w, y + h);
-		StatusBar->AttachToPlayer(player);
+		ST_SelectSplitStatusBar(i, true);
+		if (StatusBar->CPlayer != player)
+		{
+			StatusBar->AttachToPlayer(player);
+		}
 		StatusBar->SetScale();
 
 		if (views[i] != nullptr)
@@ -1037,6 +1083,7 @@ static void D_SplitScreenDisplay()
 			StatusBar->CallDraw(HUD_Fullscreen, ticfracs[i]);
 			StatusBar->DrawTopStuff(HUD_Fullscreen);
 		}
+		D_DrawMinimap();
 
 		twod->ClearForcedClip();
 		twod->SetOffset(oldoffset);
@@ -1044,10 +1091,10 @@ static void D_SplitScreenDisplay()
 		twod->ClearClipRect();
 	}
 
-	// Hand the status bar back to the first player, who also owns its ticking.
+	// The first player's status bar is the current one again. Outside of the
+	// split views it has to work with the whole screen.
 	if (StatusBar != nullptr)
 	{
-		StatusBar->AttachToPlayer(&players[consoleplayer]);
 		StatusBar->SetScale();
 	}
 
@@ -1254,6 +1301,10 @@ void D_Display ()
 				StatusBar->DrawBottomStuff (HUD_StatusBar);
 				StatusBar->CallDraw (HUD_StatusBar, vp.TicFrac);
 				StatusBar->DrawTopStuff (HUD_StatusBar);
+			}
+			if (gamestate == GS_LEVEL)
+			{
+				D_DrawMinimap();	// gzdoom-plus
 			}
 			//stb.Unclock();
 			//Printf("Stbar = %f\n", stb.TimeMS());

@@ -24,6 +24,7 @@
 //
 //-----------------------------------------------------------------------------
 
+#include "g_splitscreen.h"
 #include "p_local.h"
 #include "p_effect.h"
 #include "c_console.h"
@@ -88,6 +89,7 @@ void P_RunClientSideLogic()
 		}
 
 		StatusBar->CallTick();
+		SplitScreen_TickStatusBars();	// gzdoom-plus
 
 		// TODO: Should this be called on all maps...?
 		if (gamestate == GS_LEVEL)

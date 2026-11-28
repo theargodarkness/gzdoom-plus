@@ -52,6 +52,7 @@
 #include "serialize_obj.h"
 #include "r_utility.h"
 #include "cmdlib.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "vm.h"
 #include "p_acs.h"
@@ -248,8 +249,67 @@ void ST_LoadCrosshair(bool alwaysload)
 //
 //---------------------------------------------------------------------------
 
+//---------------------------------------------------------------------------
+//
+// gzdoom-plus: split-screen status bars
+//
+// Status bars keep state about the player they show (interpolated numbers,
+// the mugshot, flashing items, ...), so every local player gets a bar of
+// their own. 'StatusBar' always points to the bar of the local player whose
+// context is active. SplitBars holds the ones that are not selected.
+//
+//---------------------------------------------------------------------------
+
+static DBaseStatusBar *SplitBars[MAXSPLITPLAYERS];
+static int SelectedBar = 0;
+
+static void CreateStatusBarObject(bool bTitleLevel);
+
+static void DestroySplitStatusBars()
+{
+	if (SelectedBar != 0)
+	{
+		SplitBars[SelectedBar] = StatusBar;
+		StatusBar = SplitBars[0];
+		SelectedBar = 0;
+	}
+	SplitBars[0] = nullptr;
+	for (int i = 1; i < MAXSPLITPLAYERS; ++i)
+	{
+		if (SplitBars[i] != nullptr)
+		{
+			SplitBars[i]->Destroy();
+			SplitBars[i] = nullptr;
+		}
+	}
+}
+
+// Makes a local player's status bar the current one. Returns false if that
+// player has none (yet), in which case the first player's bar is selected.
+bool ST_SelectSplitStatusBar(int local, bool create)
+{
+	if (local < 0 || local >= MAXSPLITPLAYERS) local = 0;
+	if (local == SelectedBar) return true;
+
+	SplitBars[SelectedBar] = StatusBar;
+	if (SplitBars[local] == nullptr && create && local != 0 && StatusBar != nullptr)
+	{
+		// The new bar attaches itself to the console player, which is the
+		// local player in question while their context is active.
+		StatusBar = nullptr;
+		CreateStatusBarObject(false);
+		SplitBars[local] = StatusBar;
+	}
+
+	const bool found = SplitBars[local] != nullptr;
+	SelectedBar = found ? local : 0;
+	StatusBar = SplitBars[SelectedBar];
+	return found;
+}
+
 void ST_Clear()
 {
+	DestroySplitStatusBars();
 	if (StatusBar != NULL)
 	{
 		StatusBar->Destroy();
@@ -302,13 +362,28 @@ static void CreateGameInfoStatusBar(bool &shouldWarn)
 
 void ST_CreateStatusBar(bool bTitleLevel)
 {
+	DestroySplitStatusBars();
 	if (StatusBar != NULL)
 	{
 		StatusBar->Destroy();
 		StatusBar = NULL;
 	}
-	GC::AddMarkerFunc([]() { GC::Mark(StatusBar); });
+	static bool markerAdded = false;
+	if (!markerAdded)
+	{
+		markerAdded = true;
+		GC::AddMarkerFunc([]()
+		{
+			GC::Mark(StatusBar);
+			for (auto &bar : SplitBars) GC::Mark(bar);
+		});
+	}
 
+	CreateStatusBarObject(bTitleLevel);
+}
+
+static void CreateStatusBarObject(bool bTitleLevel)
+{
 	bool shouldWarn = true;
 
 	if (bTitleLevel)

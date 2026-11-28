@@ -1380,8 +1380,11 @@ DEFINE_ACTION_FUNCTION(AActor, CheckLocalView)
 
 void AActor::DisableLocalRendering(const unsigned int pNum, const bool disable)
 {
-	if (pNum == consoleplayer)
-		NoLocalRender = disable;
+	if (pNum < MAXPLAYERS)
+	{
+		const uint64_t bit = uint64_t(1) << pNum;
+		NoLocalRender = disable ? (NoLocalRender | bit) : (NoLocalRender & ~bit);
+	}
 }
 
 static void DisableLocalRendering(AActor* const self, const unsigned int pNum, const int disable)
@@ -1401,7 +1404,7 @@ DEFINE_ACTION_FUNCTION_NATIVE(AActor, DisableLocalRendering, DisableLocalRenderi
 
 bool AActor::ShouldRenderLocally() const
 {
-	return !NoLocalRender;
+	return !(NoLocalRender & (uint64_t(1) << consoleplayer));
 }
 
 static int ShouldRenderLocally(const AActor* const self)

@@ -1054,6 +1054,12 @@ void HWDrawInfo::DrawScene(int drawmode)
 	portalState.EndFrame(this, RenderState);
 	recursion--;
 	RenderTranslucent(RenderState);
+
+	// gzdoom-plus: team mate outlines go on top of the finished scene.
+	if (drawmode == DM_MAINVIEW)
+	{
+		DrawPlayerOutlines(RenderState);
+	}
 }
 
 

@@ -57,6 +57,10 @@ public:
 	// gzdoom-plus: every split-screen player has their own position and zoom.
 	virtual void SelectView(int view) = 0;
 
+	// gzdoom-plus: draws a small map around the console player into a square
+	// of the 2D canvas. 'range' is how many map units fit across it.
+	virtual void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate) = 0;
+
 };
 
 void AM_StaticInit();

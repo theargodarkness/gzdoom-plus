@@ -30,6 +30,7 @@
 #include "intrect.h"
 #include "printf.h"
 #include "am_map.h"
+#include "g_statusbar/sbar.h"
 #include "d_main.h"
 
 // Input state that belongs to one local player. These are all plain globals
@@ -58,6 +59,17 @@ CVAR(Int, splitscreen_layout, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 // If set, the first player uses keyboard and mouse and the controllers are
 // handed to players 2 and up. Otherwise the first controller is player 1's.
 CVAR(Bool, splitscreen_keyboard, false, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
+// Every player gets their own copy of each pickup. This turns the engine's
+// own "local items" co-op rule on for split-screen games.
+EXTERN_CVAR(Int, dmflags3)
+
+static void ApplyLocalItems();
+
+CUSTOM_CVAR(Bool, splitscreen_localitems, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG | CVAR_NOINITCALL)
+{
+	ApplyLocalItems();
+}
 
 // State ----------------------------------------------------------------------
 
@@ -155,6 +167,16 @@ static int WantedPlayers()
 	return clamp<int>(splitscreen, 1, MAXSPLITPLAYERS);
 }
 
+static void ApplyLocalItems()
+{
+	if (NumLocal > 1 && !netgame)
+	{
+		const int flags = dmflags3;
+		const int wanted = splitscreen_localitems ? (flags | DF3_LOCAL_ITEMS) : (flags & ~DF3_LOCAL_ITEMS);
+		if (wanted != flags) dmflags3 = wanted;
+	}
+}
+
 //==========================================================================
 //
 // Contexts
@@ -214,6 +236,19 @@ void SplitScreen_SetContext(int local)
 	if (primaryLevel != nullptr && primaryLevel->automap != nullptr)
 	{
 		primaryLevel->automap->SelectView(local);
+	}
+	ST_SelectSplitStatusBar(local, false);
+}
+
+void SplitScreen_TickStatusBars()
+{
+	for (int local = 1; local < NumLocal; ++local)
+	{
+		FSplitContextScope scope(local);
+		if (ST_SelectSplitStatusBar(local, false) && StatusBar != nullptr)
+		{
+			StatusBar->CallTick();
+		}
 	}
 }
 
@@ -329,6 +364,7 @@ void SplitScreen_NewGame(bool playable)
 	if (NumLocal > 1)
 	{
 		multiplayer = true;	// co-op rules: player starts 2-4, respawning, shared keys
+		ApplyLocalItems();
 	}
 }
 
@@ -350,6 +386,7 @@ static bool AdoptPlayer(int pnum)
 	InitContext(local);
 	++NumLocal;
 	multiplayer = true;
+	ApplyLocalItems();
 	buttonMap.ResetButtonStates();
 	return true;
 }
@@ -376,6 +413,7 @@ static bool AddPlayer()
 	Printf("%s joined the game\n", players[pnum].userinfo.GetName());
 	primaryLevel->DoReborn(pnum);
 	primaryLevel->localEventManager->PlayerEntered(pnum, false);
+	ApplyLocalItems();
 	buttonMap.ResetButtonStates();
 	return true;
 }
@@ -602,7 +640,8 @@ CCMD(splitscreen_info)
 	Printf("%d local player(s), %d wanted\n", NumLocal, WantedPlayers());
 	for (int i = 0; i < NumLocal; ++i)
 	{
-		Printf("  Local player %d: player slot %d (%s)\n", i + 1, LocalPnum[i], players[LocalPnum[i]].userinfo.GetName());
+		const player_t &p = players[LocalPnum[i]];
+		Printf("  Local player %d: player slot %d (%s), health %d\n", i + 1, LocalPnum[i], p.userinfo.GetName(), p.health);
 	}
 }
 
