@@ -28,6 +28,23 @@ struct event_t;
 class FSerializer;
 struct FLevelLocals;
 
+// gzdoom-plus: everything the minimap can be told. Colours are 0xRRGGBB.
+struct FMinimapSettings
+{
+	int x, y, size;			// square on the 2D canvas
+	double range;			// map units that fit across it
+	double bgalpha;			// opacity of the background
+	bool rotate;			// turn the map with the player
+	bool frame;				// draw a frame around it
+
+	bool monsters;			// living monsters, as dots
+	bool items;				// things that can be picked up, as dots
+	bool keycolors;			// keys get their own colour instead of the item colour
+	int secrets;			// undiscovered secrets: 0 = no, 1 = markers, 2 = markers and outlines
+	double markerscale;		// size of the dots
+	uint32_t monstercolor, friendcolor, itemcolor, secretcolor, framecolor;
+};
+
 class DAutomapBase : public DObject
 {
 	DECLARE_ABSTRACT_CLASS(DAutomapBase, DObject);
@@ -58,16 +75,8 @@ public:
 	virtual void SelectView(int view) = 0;
 
 	// gzdoom-plus: draws a small map around the console player into a square
-	// of the 2D canvas. 'range' is how many map units fit across it and
-	// 'show' says what to mark on it besides the map itself.
-	enum
-	{
-		MINIMAP_Monsters = 1,	// living monsters, as dots
-		MINIMAP_Items = 2,		// things that can be picked up, as dots
-		MINIMAP_Secrets = 4,	// undiscovered secrets
-	};
-	virtual void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate, int show) = 0;
-
+	// of the 2D canvas.
+	virtual void DrawMinimap(const FMinimapSettings &settings) = 0;
 };
 
 void AM_StaticInit();

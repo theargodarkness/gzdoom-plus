@@ -420,21 +420,49 @@ OptionValue SplitScreenLayouts
 	1, "$SPLITVAL_SIDEBYSIDE"
 }
 
+OptionValue MinimapPositions
+{
+	0, "$MINIMAPVAL_TOPRIGHT"
+	1, "$MINIMAPVAL_TOPLEFT"
+	2, "$MINIMAPVAL_BOTTOMRIGHT"
+	3, "$MINIMAPVAL_BOTTOMLEFT"
+}
+
+OptionValue MinimapSecrets
+{
+	0, "$OPTVAL_OFF"
+	1, "$MINIMAPVAL_MARKERS"
+	2, "$MINIMAPVAL_OUTLINES"
+}
+
 OptionMenu "MinimapOptions" protected
 {
 	Title "$MINIMAPMNU_TITLE"
 
 	Option "$MINIMAPMNU_SHOW",				"minimap", "OnOff"
+	Control "$CNTRLMNU_TOGGLEMINIMAP",		"toggle minimap"
+	StaticText " "
+	Option "$MINIMAPMNU_POSITION",			"minimap_position", "MinimapPositions"
 	Slider "$MINIMAPMNU_SIZE",				"minimap_size", 10, 60, 2, 0
 	Slider "$MINIMAPMNU_RANGE",				"minimap_range", 256, 8192, 128, 0
 	Slider "$MINIMAPMNU_ALPHA",				"minimap_alpha", 0, 1, 0.1, 1
 	Option "$MINIMAPMNU_ROTATE",			"minimap_rotate", "OnOff"
+	Option "$MINIMAPMNU_FRAME",				"minimap_frame", "OnOff"
+	ColorPicker "$MINIMAPMNU_FRAMECOLOR",	"minimap_framecolor"
 	StaticText " "
+	StaticText "$MINIMAPMNU_MARKERS", 1
+	Slider "$MINIMAPMNU_MARKERSIZE",		"minimap_markersize", 0.5, 4, 0.25, 2
 	Option "$MINIMAPMNU_MONSTERS",			"minimap_monsters", "OnOff"
+	ColorPicker "$MINIMAPMNU_MONSTERCOLOR",	"minimap_monstercolor"
+	ColorPicker "$MINIMAPMNU_FRIENDCOLOR",	"minimap_friendcolor"
 	Option "$MINIMAPMNU_ITEMS",				"minimap_items", "OnOff"
-	Option "$MINIMAPMNU_SECRETS",			"minimap_secrets", "OnOff"
+	ColorPicker "$MINIMAPMNU_ITEMCOLOR",	"minimap_itemcolor"
+	Option "$MINIMAPMNU_KEYCOLORS",			"minimap_keycolors", "OnOff"
+	Option "$MINIMAPMNU_SECRETS",			"minimap_secrets", "MinimapSecrets"
+	ColorPicker "$MINIMAPMNU_SECRETCOLOR",	"minimap_secretcolor"
 	StaticText " "
-	Control "$CNTRLMNU_TOGGLEMINIMAP",		"toggle minimap"
+	StaticText "$MINIMAPMNU_COLORNOTE"
+	Submenu "$MAPCOLORMNU_OVERLAY",			"MapColorMenuOverlay"
 }
 
 OptionMenu "SplitScreenOptions" protected

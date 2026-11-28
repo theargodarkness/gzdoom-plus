@@ -1084,9 +1084,9 @@ public:
 	DVector2 GetPosition() override;
 	void startDisplay() override;
 	void SelectView(int view) override;
-	void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate, int show) override;
+	void DrawMinimap(const FMinimapSettings &settings) override;
 	void drawMinimapDot(double x, double y, PalEntry color, int radius);
-	void drawMinimapExtras(int show);
+	void drawMinimapExtras(const FMinimapSettings &settings);
 
 };
 
@@ -1452,21 +1452,21 @@ void DAutomap::drawMinimapDot(double x, double y, PalEntry color, int radius)
 	twod->AddColorOnlyQuad(f_x + fx - radius, f_y + fy - radius, radius * 2 + 1, radius * 2 + 1, color);
 }
 
-void DAutomap::drawMinimapExtras(int show)
+void DAutomap::drawMinimapExtras(const FMinimapSettings &settings)
 {
 	static const FName NAME_SecretTrigger("SecretTrigger");
-	const PalEntry monsterColor = 0xffff2020;
-	const PalEntry friendColor = 0xff20e020;
-	const PalEntry itemColor = 0xff40c0ff;
-	const PalEntry secretColor = 0xffff40ff;
-	const int radius = max(1, f_w / 100);
+	const PalEntry monsterColor = settings.monstercolor | 0xff000000;
+	const PalEntry friendColor = settings.friendcolor | 0xff000000;
+	const PalEntry itemColor = settings.itemcolor | 0xff000000;
+	const PalEntry secretColor = settings.secretcolor | 0xff000000;
+	const int radius = max(1, int(f_w * settings.markerscale / 100.));
 
 	// Nothing further away than this can be inside the square, rotated or not.
 	const double centerx = m_x + m_w / 2;
 	const double centery = m_y + m_h / 2;
 	const double reach = m_w * 0.75;
 
-	if (show & MINIMAP_Secrets)
+	if (settings.secrets >= 2)
 	{
 		AMColor color;
 		color.RGB = secretColor;
@@ -1475,7 +1475,6 @@ void DAutomap::drawMinimapExtras(int show)
 			if (!sec.isSecret()) continue;
 
 			const DVector2 offset = Level->Displacements.getOffset(sec.PortalGroup, MapPortalGroup);
-			bool near = false;
 			for (auto line : sec.Lines)
 			{
 				mline_t l;
@@ -1485,7 +1484,6 @@ void DAutomap::drawMinimapExtras(int show)
 				l.b.y = line->v2->fY() + offset.Y;
 				if (fabs(l.a.x - centerx) > reach && fabs(l.b.x - centerx) > reach && (l.a.x - centerx) * (l.b.x - centerx) > 0) continue;
 				if (fabs(l.a.y - centery) > reach && fabs(l.b.y - centery) > reach && (l.a.y - centery) * (l.b.y - centery) > 0) continue;
-				near = true;
 				if (isRotated())
 				{
 					rotatePoint(&l.a.x, &l.a.y);
@@ -1493,10 +1491,15 @@ void DAutomap::drawMinimapExtras(int show)
 				}
 				drawMline(&l, color);
 			}
-			if (near)
-			{
-				drawMinimapDot(sec.centerspot.X + offset.X, sec.centerspot.Y + offset.Y, secretColor, radius + 1);
-			}
+		}
+	}
+	if (settings.secrets >= 1)
+	{
+		for (auto &sec : Level->sectors)
+		{
+			if (!sec.isSecret()) continue;
+			const DVector2 offset = Level->Displacements.getOffset(sec.PortalGroup, MapPortalGroup);
+			drawMinimapDot(sec.centerspot.X + offset.X, sec.centerspot.Y + offset.Y, secretColor, radius + 1);
 		}
 	}
 
@@ -1516,26 +1519,26 @@ void DAutomap::drawMinimapExtras(int show)
 
 		if (monster)
 		{
-			if (!(show & MINIMAP_Monsters) || t->health <= 0 || (t->flags & MF_CORPSE)) continue;
+			if (!settings.monsters || t->health <= 0 || (t->flags & MF_CORPSE)) continue;
 			((t->flags & MF_FRIENDLY) ? friends : monsters).Push(pos);
 		}
 		else if (trigger)
 		{
-			if (show & MINIMAP_Secrets) drawMinimapDot(pos.X, pos.Y, secretColor, radius + 1);
+			if (settings.secrets >= 1) drawMinimapDot(pos.X, pos.Y, secretColor, radius + 1);
 		}
 		else
 		{
 			// Not what this player has already taken for themselves.
 			if (!t->ShouldRenderLocally() || (t->renderflags & RF_INVISIBLE)) continue;
 
-			if ((show & MINIMAP_Secrets) && (t->flags5 & MF5_COUNTSECRET))
+			if (settings.secrets >= 1 && (t->flags5 & MF5_COUNTSECRET))
 			{
 				drawMinimapDot(pos.X, pos.Y, secretColor, radius + 1);
 			}
-			else if (show & MINIMAP_Items)
+			else if (settings.items)
 			{
 				PalEntry color = itemColor;
-				if (t->IsKindOf(NAME_Key))
+				if (settings.keycolors && t->IsKindOf(NAME_Key))
 				{
 					const int c = P_GetMapColorForKey(t);
 					color = c >= 0 ? PalEntry(255, RPART(c), GPART(c), BPART(c)) : PalEntry(0xffffd020);
@@ -1548,8 +1551,13 @@ void DAutomap::drawMinimapExtras(int show)
 	for (auto &pos : monsters) drawMinimapDot(pos.X, pos.Y, monsterColor, radius);
 }
 
-void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate, int show)
+void DAutomap::DrawMinimap(const FMinimapSettings &settings)
 {
+	const int x = settings.x;
+	const int y = settings.y;
+	const int size = settings.size;
+	const double range = settings.range;
+
 	auto cam = players[consoleplayer].camera;
 	if (cam == nullptr || size < 16 || range <= 0)
 	{
@@ -1560,7 +1568,7 @@ void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha,
 	SaveViewState(saved);
 	const auto oldclip = twod->NarrowForcedClip(x, y, x + size, y + size);
 	MinimapMode = true;
-	MinimapRotate = rotate;
+	MinimapRotate = settings.rotate;
 
 	f_x = x;
 	f_y = y;
@@ -1585,7 +1593,7 @@ void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha,
 	else MapPortalGroup = 0;
 	AM_initColors(true);
 
-	Dim(twod, 0, float(clamp(bgalpha, 0., 1.)), x, y, size, size);
+	Dim(twod, 0, float(clamp(settings.bgalpha, 0., 1.)), x, y, size, size);
 
 	const bool allmap = (Level->flags2 & LEVEL2_ALLMAP) != 0;
 	const bool allthings = allmap && players[consoleplayer].mo != nullptr && players[consoleplayer].mo->FindInventory(NAME_PowerScanner, true) != nullptr;
@@ -1595,16 +1603,18 @@ void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha,
 	if ((am_cheat >= 2 && am_cheat != 4) || allthings)
 		drawThings();
 	drawAuthorMarkers();
-	if (show != 0)
-		drawMinimapExtras(show);
+	if (settings.monsters || settings.items || settings.secrets > 0)
+		drawMinimapExtras(settings);
 	drawPlayers();
 
-	// A thin frame around it.
-	const PalEntry frame = 0xff808080;
-	twod->AddLine(DVector2(x, y), DVector2(x + size - 1, y), nullptr, frame);
-	twod->AddLine(DVector2(x, y + size - 1), DVector2(x + size - 1, y + size - 1), nullptr, frame);
-	twod->AddLine(DVector2(x, y), DVector2(x, y + size - 1), nullptr, frame);
-	twod->AddLine(DVector2(x + size - 1, y), DVector2(x + size - 1, y + size - 1), nullptr, frame);
+	if (settings.frame)
+	{
+		const PalEntry frame = settings.framecolor | 0xff000000;
+		twod->AddLine(DVector2(x, y), DVector2(x + size - 1, y), nullptr, frame);
+		twod->AddLine(DVector2(x, y + size - 1), DVector2(x + size - 1, y + size - 1), nullptr, frame);
+		twod->AddLine(DVector2(x, y), DVector2(x, y + size - 1), nullptr, frame);
+		twod->AddLine(DVector2(x + size - 1, y), DVector2(x + size - 1, y + size - 1), nullptr, frame);
+	}
 
 	MinimapMode = false;
 	twod->RestoreForcedClip(oldclip);

@@ -926,10 +926,28 @@ CUSTOM_CVAR(Float, minimap_alpha, 0.5f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// opa
 	else if (self > 1.f) self = 1.f;
 }
 
-// What to mark on the minimap.
+CVAR(Int, minimap_position, 0, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// 0 = top right, 1 = top left, 2 = bottom right, 3 = bottom left
+CVAR(Bool, minimap_frame, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Color, minimap_framecolor, 0x808080, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
+// What to mark on the minimap, and how.
 CVAR(Bool, minimap_monsters, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CVAR(Bool, minimap_items, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
-CVAR(Bool, minimap_secrets, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, minimap_keycolors, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CUSTOM_CVAR(Int, minimap_secrets, 2, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// 0 = no, 1 = markers, 2 = markers and outlines
+{
+	if (self < 0) self = 0;
+	else if (self > 2) self = 2;
+}
+CUSTOM_CVAR(Float, minimap_markersize, 1.f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+{
+	if (self < 0.5f) self = 0.5f;
+	else if (self > 4.f) self = 4.f;
+}
+CVAR(Color, minimap_monstercolor, 0xff2020, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Color, minimap_friendcolor, 0x20e020, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Color, minimap_itemcolor, 0x40c0ff, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Color, minimap_secretcolor, 0xff40ff, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 
 static void D_DrawMinimap()
 {
@@ -940,13 +958,27 @@ static void D_DrawMinimap()
 
 	const int width = twod->GetWidth();
 	const int height = twod->GetHeight();
-	const int size = min(width, height) * minimap_size / 100;
 	const int margin = max(4, height / 60);
-	int show = 0;
-	if (minimap_monsters) show |= DAutomapBase::MINIMAP_Monsters;
-	if (minimap_items) show |= DAutomapBase::MINIMAP_Items;
-	if (minimap_secrets) show |= DAutomapBase::MINIMAP_Secrets;
-	primaryLevel->automap->DrawMinimap(width - size - margin, margin, size, minimap_range, minimap_alpha, minimap_rotate, show);
+
+	FMinimapSettings settings;
+	settings.size = min(width, height) * minimap_size / 100;
+	settings.x = (minimap_position & 1) ? margin : width - settings.size - margin;
+	settings.y = (minimap_position & 2) ? height - settings.size - margin : margin;
+	settings.range = minimap_range;
+	settings.bgalpha = minimap_alpha;
+	settings.rotate = minimap_rotate;
+	settings.frame = minimap_frame;
+	settings.monsters = minimap_monsters;
+	settings.items = minimap_items;
+	settings.keycolors = minimap_keycolors;
+	settings.secrets = minimap_secrets;
+	settings.markerscale = minimap_markersize;
+	settings.monstercolor = uint32_t(minimap_monstercolor) & 0xffffff;
+	settings.friendcolor = uint32_t(minimap_friendcolor) & 0xffffff;
+	settings.itemcolor = uint32_t(minimap_itemcolor) & 0xffffff;
+	settings.secretcolor = uint32_t(minimap_secretcolor) & 0xffffff;
+	settings.framecolor = uint32_t(minimap_framecolor) & 0xffffff;
+	primaryLevel->automap->DrawMinimap(settings);
 }
 
 //==========================================================================
