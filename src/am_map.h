@@ -58,8 +58,15 @@ public:
 	virtual void SelectView(int view) = 0;
 
 	// gzdoom-plus: draws a small map around the console player into a square
-	// of the 2D canvas. 'range' is how many map units fit across it.
-	virtual void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate) = 0;
+	// of the 2D canvas. 'range' is how many map units fit across it and
+	// 'show' says what to mark on it besides the map itself.
+	enum
+	{
+		MINIMAP_Monsters = 1,	// living monsters, as dots
+		MINIMAP_Items = 2,		// things that can be picked up, as dots
+		MINIMAP_Secrets = 4,	// undiscovered secrets
+	};
+	virtual void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate, int show) = 0;
 
 };
 

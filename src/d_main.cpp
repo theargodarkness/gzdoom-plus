@@ -926,6 +926,11 @@ CUSTOM_CVAR(Float, minimap_alpha, 0.5f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)	// opa
 	else if (self > 1.f) self = 1.f;
 }
 
+// What to mark on the minimap.
+CVAR(Bool, minimap_monsters, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, minimap_items, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Bool, minimap_secrets, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
 static void D_DrawMinimap()
 {
 	if (!minimap || automapactive || gamestate != GS_LEVEL || primaryLevel->automap == nullptr)
@@ -937,7 +942,11 @@ static void D_DrawMinimap()
 	const int height = twod->GetHeight();
 	const int size = min(width, height) * minimap_size / 100;
 	const int margin = max(4, height / 60);
-	primaryLevel->automap->DrawMinimap(width - size - margin, margin, size, minimap_range, minimap_alpha, minimap_rotate);
+	int show = 0;
+	if (minimap_monsters) show |= DAutomapBase::MINIMAP_Monsters;
+	if (minimap_items) show |= DAutomapBase::MINIMAP_Items;
+	if (minimap_secrets) show |= DAutomapBase::MINIMAP_Secrets;
+	primaryLevel->automap->DrawMinimap(width - size - margin, margin, size, minimap_range, minimap_alpha, minimap_rotate, show);
 }
 
 //==========================================================================

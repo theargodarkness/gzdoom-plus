@@ -430,6 +430,10 @@ OptionMenu "MinimapOptions" protected
 	Slider "$MINIMAPMNU_ALPHA",				"minimap_alpha", 0, 1, 0.1, 1
 	Option "$MINIMAPMNU_ROTATE",			"minimap_rotate", "OnOff"
 	StaticText " "
+	Option "$MINIMAPMNU_MONSTERS",			"minimap_monsters", "OnOff"
+	Option "$MINIMAPMNU_ITEMS",				"minimap_items", "OnOff"
+	Option "$MINIMAPMNU_SECRETS",			"minimap_secrets", "OnOff"
+	StaticText " "
 	Control "$CNTRLMNU_TOGGLEMINIMAP",		"toggle minimap"
 }
 

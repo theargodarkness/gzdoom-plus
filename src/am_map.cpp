@@ -1084,7 +1084,9 @@ public:
 	DVector2 GetPosition() override;
 	void startDisplay() override;
 	void SelectView(int view) override;
-	void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate) override;
+	void DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate, int show) override;
+	void drawMinimapDot(double x, double y, PalEntry color, int radius);
+	void drawMinimapExtras(int show);
 
 };
 
@@ -1435,7 +1437,118 @@ void DAutomap::SelectView(int view)
 //
 //=============================================================================
 
-void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate)
+void DAutomap::drawMinimapDot(double x, double y, PalEntry color, int radius)
+{
+	if (isRotated())
+	{
+		rotatePoint(&x, &y);
+	}
+	const int fx = CXMTOF(x);
+	const int fy = CYMTOF(y);
+	if (fx < 0 || fy < 0 || fx >= f_w || fy >= f_h)
+	{
+		return;
+	}
+	twod->AddColorOnlyQuad(f_x + fx - radius, f_y + fy - radius, radius * 2 + 1, radius * 2 + 1, color);
+}
+
+void DAutomap::drawMinimapExtras(int show)
+{
+	static const FName NAME_SecretTrigger("SecretTrigger");
+	const PalEntry monsterColor = 0xffff2020;
+	const PalEntry friendColor = 0xff20e020;
+	const PalEntry itemColor = 0xff40c0ff;
+	const PalEntry secretColor = 0xffff40ff;
+	const int radius = max(1, f_w / 100);
+
+	// Nothing further away than this can be inside the square, rotated or not.
+	const double centerx = m_x + m_w / 2;
+	const double centery = m_y + m_h / 2;
+	const double reach = m_w * 0.75;
+
+	if (show & MINIMAP_Secrets)
+	{
+		AMColor color;
+		color.RGB = secretColor;
+		for (auto &sec : Level->sectors)
+		{
+			if (!sec.isSecret()) continue;
+
+			const DVector2 offset = Level->Displacements.getOffset(sec.PortalGroup, MapPortalGroup);
+			bool near = false;
+			for (auto line : sec.Lines)
+			{
+				mline_t l;
+				l.a.x = line->v1->fX() + offset.X;
+				l.a.y = line->v1->fY() + offset.Y;
+				l.b.x = line->v2->fX() + offset.X;
+				l.b.y = line->v2->fY() + offset.Y;
+				if (fabs(l.a.x - centerx) > reach && fabs(l.b.x - centerx) > reach && (l.a.x - centerx) * (l.b.x - centerx) > 0) continue;
+				if (fabs(l.a.y - centery) > reach && fabs(l.b.y - centery) > reach && (l.a.y - centery) * (l.b.y - centery) > 0) continue;
+				near = true;
+				if (isRotated())
+				{
+					rotatePoint(&l.a.x, &l.a.y);
+					rotatePoint(&l.b.x, &l.b.y);
+				}
+				drawMline(&l, color);
+			}
+			if (near)
+			{
+				drawMinimapDot(sec.centerspot.X + offset.X, sec.centerspot.Y + offset.Y, secretColor, radius + 1);
+			}
+		}
+	}
+
+	auto it = Level->GetThinkerIterator<AActor>();
+	AActor *t;
+	TArray<DVector2> monsters, friends;	// drawn last, on top of everything else
+	while ((t = it.Next()) != nullptr)
+	{
+		const bool monster = (t->flags3 & MF3_ISMONSTER) && t->player == nullptr;
+		const bool item = (t->flags & MF_SPECIAL) && t->IsKindOf(NAME_Inventory);
+		const bool trigger = !monster && !item && t->GetClass()->IsDescendantOf(NAME_SecretTrigger);
+		if (!monster && !item && !trigger) continue;
+
+		DVector2 pos = monster ? t->InterpolatedPosition(r_viewpoint.TicFrac).XY() : t->Pos().XY();
+		pos += Level->Displacements.getOffset(t->Sector->PortalGroup, MapPortalGroup);
+		if (fabs(pos.X - centerx) > reach || fabs(pos.Y - centery) > reach) continue;
+
+		if (monster)
+		{
+			if (!(show & MINIMAP_Monsters) || t->health <= 0 || (t->flags & MF_CORPSE)) continue;
+			((t->flags & MF_FRIENDLY) ? friends : monsters).Push(pos);
+		}
+		else if (trigger)
+		{
+			if (show & MINIMAP_Secrets) drawMinimapDot(pos.X, pos.Y, secretColor, radius + 1);
+		}
+		else
+		{
+			// Not what this player has already taken for themselves.
+			if (!t->ShouldRenderLocally() || (t->renderflags & RF_INVISIBLE)) continue;
+
+			if ((show & MINIMAP_Secrets) && (t->flags5 & MF5_COUNTSECRET))
+			{
+				drawMinimapDot(pos.X, pos.Y, secretColor, radius + 1);
+			}
+			else if (show & MINIMAP_Items)
+			{
+				PalEntry color = itemColor;
+				if (t->IsKindOf(NAME_Key))
+				{
+					const int c = P_GetMapColorForKey(t);
+					color = c >= 0 ? PalEntry(255, RPART(c), GPART(c), BPART(c)) : PalEntry(0xffffd020);
+				}
+				drawMinimapDot(pos.X, pos.Y, color, radius);
+			}
+		}
+	}
+	for (auto &pos : friends) drawMinimapDot(pos.X, pos.Y, friendColor, radius);
+	for (auto &pos : monsters) drawMinimapDot(pos.X, pos.Y, monsterColor, radius);
+}
+
+void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha, bool rotate, int show)
 {
 	auto cam = players[consoleplayer].camera;
 	if (cam == nullptr || size < 16 || range <= 0)
@@ -1477,12 +1590,14 @@ void DAutomap::DrawMinimap(int x, int y, int size, double range, double bgalpha,
 	const bool allmap = (Level->flags2 & LEVEL2_ALLMAP) != 0;
 	const bool allthings = allmap && players[consoleplayer].mo != nullptr && players[consoleplayer].mo->FindInventory(NAME_PowerScanner, true) != nullptr;
 	drawWalls(allmap);
-	drawPlayers();
 	if (G_SkillProperty(SKILLP_EasyKey) || am_showkeys_always)
 		drawKeys();
 	if ((am_cheat >= 2 && am_cheat != 4) || allthings)
 		drawThings();
 	drawAuthorMarkers();
+	if (show != 0)
+		drawMinimapExtras(show);
+	drawPlayers();
 
 	// A thin frame around it.
 	const PalEntry frame = 0xff808080;
