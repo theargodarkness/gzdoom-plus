@@ -473,6 +473,19 @@ OptionMenu "CoopPointsOptions" protected
 	Slider "$COOPPTSMNU_DEATH",				"coop_points_deathpenalty", 0, 100, 5, 0
 }
 
+OptionMenu "CoopReviveOptions" protected
+{
+	Title "$COOPREVIVEMNU_TITLE"
+
+	Option "$COOPREVIVEMNU_ENABLE",			"coop_revive", "OnOff"
+	Slider "$COOPREVIVEMNU_TIME",			"coop_revive_time", 0.5, 10, 0.5, 1
+	Slider "$COOPREVIVEMNU_RANGE",			"coop_revive_range", 48, 256, 8, 0
+	Slider "$COOPREVIVEMNU_HEALTH",			"coop_revive_health", 5, 100, 5, 0
+	Slider "$COOPREVIVEMNU_RESPAWN",		"coop_revive_respawntime", -1, 120, 1, 0
+	StaticText "$COOPREVIVEMNU_RESPAWNNOTE"
+	Slider "$COOPREVIVEMNU_POINTS",			"coop_points_revive", 0, 1000, 25, 0
+}
+
 OptionValue HitMarkerStyles
 {
 	0, "$HITMARKVAL_DIAGONAL"
@@ -564,6 +577,7 @@ OptionMenu "SplitScreenOptions" protected
 	Submenu "$MINIMAPMNU_TITLE",			"MinimapOptions"
 	Submenu "$COOPPTSMNU_TITLE",			"CoopPointsOptions"
 	Submenu "$HITMARKMNU_TITLE",			"HitMarkerOptions"
+	Submenu "$COOPREVIVEMNU_TITLE",			"CoopReviveOptions"
 	StaticText " "
 	StaticText "$SPLITMNU_NOTE1"
 	StaticText "$SPLITMNU_NOTE2"

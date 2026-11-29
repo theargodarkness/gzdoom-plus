@@ -27,6 +27,8 @@
 #include "hw_renderstate.h"
 #include "hw_drawinfo.h"
 
+EXTERN_CVAR(Bool, coop_revive)
+
 CVAR(Bool, r_playeroutlines, true, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CUSTOM_CVAR(Float, r_playeroutlines_width, 2.f, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 {
@@ -97,7 +99,9 @@ void HWDrawInfo::DrawPlayerOutlines(FRenderState &state)
 
 		AActor *mo = players[i].mo;
 		if (mo == nullptr || mo == vp.camera || mo->Level != Level) continue;
-		if (mo->health <= 0 || (mo->renderflags & RF_INVISIBLE)) continue;
+		if (mo->renderflags & RF_INVISIBLE) continue;
+		// The dead are not outlined, unless they are waiting to be revived.
+		if (mo->health <= 0 && !(coop_revive && players[i].playerstate == PST_DEAD)) continue;
 		if (mo->sprite <= 0 || (unsigned)mo->sprite >= sprites.Size()) continue;
 
 		const DVector3 pos = mo->InterpolatedPosition(vp.TicFrac);

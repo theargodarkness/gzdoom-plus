@@ -129,6 +129,14 @@ class CoopPointsHandler : EventHandler
 		Numbers.Push(n);
 	}
 
+	// For other systems that want to hand out points (reviving, for one).
+	void AwardBonus(int pnum, int points, String text)
+	{
+		if (!Active() || points == 0 || pnum < 0 || pnum >= MAXPLAYERS) return;
+		Score[pnum] += points;
+		AddPopup(pnum, points, text);
+	}
+
 	override void WorldTick()
 	{
 		// Clear out what nobody is looking at any more.

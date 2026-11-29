@@ -810,8 +810,9 @@ class PlayerPawn : Actor
 			}
 		}
 
+		// gzdoom-plus: in co-op a downed player may have to wait for a revive.
 		if ((player.cmd.buttons & BT_USE ||
-			((deathmatch || alwaysapplydmflags) && sv_forcerespawn)) && !sv_norespawn)
+			((deathmatch || alwaysapplydmflags) && sv_forcerespawn)) && !sv_norespawn && CoopReviveHandler.CanRespawn(player))
 		{
 			if (Level.maptime >= player.respawn_time || ((player.cmd.buttons & BT_USE) && player.Bot == NULL))
 			{

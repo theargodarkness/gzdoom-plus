@@ -68,6 +68,7 @@ version "4.15.1"
 #include "zscript/actors/player/player_morph.zs"
 
 #include "zscript/cooppoints.zs"
+#include "zscript/cooprevive.zs"
 #include "zscript/actors/shared/botstuff.zs"
 #include "zscript/actors/shared/sharedmisc.zs"
 #include "zscript/actors/shared/blood.zs"

@@ -247,3 +247,20 @@ CUSTOM_CVAR(Float, damagenumbers_time, 0.8f, CVAR_ARCHIVE)	// seconds
 	if (self < 0.2f) self = 0.2f;
 	else if (self > 3.f) self = 3.f;
 }
+
+//==========================================================================
+//
+// gzdoom-plus: co-op revive
+//
+// A player who dies in co-op stays down where they fell until a team mate
+// revives them, instead of respawning at the start of the level.
+// The rules are in wadsrc/static/zscript/cooprevive.zs.
+//
+//==========================================================================
+
+CVAR(Bool, coop_revive, true, CVAR_SERVERINFO | CVAR_ARCHIVE)
+CVAR(Float, coop_revive_time, 3.f, CVAR_SERVERINFO | CVAR_ARCHIVE)			// seconds of holding Use
+CVAR(Int, coop_revive_range, 80, CVAR_SERVERINFO | CVAR_ARCHIVE)				// map units
+CVAR(Int, coop_revive_health, 50, CVAR_SERVERINFO | CVAR_ARCHIVE)			// percent of full health after a revive
+CVAR(Int, coop_revive_respawntime, 30, CVAR_SERVERINFO | CVAR_ARCHIVE)		// seconds until a downed player may respawn anyway. -1 = never
+CVAR(Int, coop_points_revive, 100, CVAR_SERVERINFO | CVAR_ARCHIVE)			// co-op points for reviving someone

@@ -51,6 +51,7 @@
 #include "doomstat.h"
 #include "filesystem.h"
 #include "g_game.h"
+#include "g_splitscreen.h"
 #include "g_levellocals.h"
 #include "gi.h"
 #include "gstrings.h"
@@ -1031,13 +1032,78 @@ static void CalcPolyobjSoundOrg(const DVector3& listenpos, const FPolyObj* poly,
 //
 //=========================================================================
 
+//==========================================================================
+//
+// gzdoom-plus: split-screen listening
+//
+// There is one set of speakers but several players listening. A sound is
+// heard the way the nearest local player would hear it: its position
+// relative to that player is carried over to the one real listener, which
+// is the first local player.
+//
+//==========================================================================
+
+static AActor *PrimaryListener()
+{
+	const int pnum = SplitScreen_Active() ? SplitScreen_PlayerNum(0) : consoleplayer;
+	return players[pnum].camera;
+}
+
+static void SplitScreenListen(FVector3 *pos, FVector3 *vel)
+{
+	AActor *primary = PrimaryListener();
+	if (primary == nullptr) return;
+
+	const FVector3 primarypos = primary->SoundPos();
+	const int pgroup = primary->Sector->PortalGroup;
+	AActor *best = primary;
+	FVector3 bestpos = primarypos;
+	float bestdist = (*pos - primarypos).LengthSquared();
+
+	for (int local = 1; local < SplitScreen_NumPlayers(); ++local)
+	{
+		const int pnum = SplitScreen_PlayerNum(local);
+		AActor *cam = nullptr;
+		if (pnum >= 0) cam = players[pnum].camera;
+		if (cam == nullptr || cam->Level != primary->Level) continue;
+
+		const DVector2 disp = primaryLevel->Displacements.getOffset(pgroup, cam->Sector->PortalGroup);
+		FVector3 campos = cam->SoundPos();
+		campos.X -= (float)disp.X;
+		campos.Z -= (float)disp.Y;
+		const float dist = (*pos - campos).LengthSquared();
+		if (dist < bestdist)
+		{
+			best = cam;
+			bestpos = campos;
+			bestdist = dist;
+		}
+	}
+	if (best == primary) return;
+
+	// Turn what that player hears into the first player's frame of reference.
+	// (Sound coordinates are x, height, y.)
+	const double angle = (primary->Angles.Yaw - best->Angles.Yaw).Radians();
+	const float c = (float)cos(angle), s = (float)sin(angle);
+	const FVector3 rel = *pos - bestpos;
+	pos->X = primarypos.X + rel.X * c - rel.Z * s;
+	pos->Y = primarypos.Y + rel.Y;
+	pos->Z = primarypos.Z + rel.X * s + rel.Z * c;
+	if (vel != nullptr)
+	{
+		const FVector3 v = *vel;
+		vel->X = v.X * c - v.Z * s;
+		vel->Z = v.X * s + v.Z * c;
+	}
+}
+
 void DoomSoundEngine::CalcPosVel(int type, const void* source, const float pt[3], int channum, int chanflags, FSoundID soundid, FVector3* pos, FVector3* vel, FSoundChan *)
 {
 	if (pos != nullptr)
 	{
 		DVector3 listenpos;
 		int pgroup;
-		AActor* listener = players[consoleplayer].camera;
+		AActor* listener = PrimaryListener();
 
 		if (listener != nullptr)
 		{
@@ -1130,10 +1196,15 @@ void DoomSoundEngine::CalcPosVel(int type, const void* source, const float pt[3]
 			}
 			}
 
-			if ((chanflags & CHANF_LISTENERZ) && players[consoleplayer].camera != nullptr)
+			if ((chanflags & CHANF_LISTENERZ) && listener != nullptr)
 			{
 				pos->Y = (float)listenpos.Z;
 			}
+		}
+
+		if (SplitScreen_Active() && type != SOURCE_None)
+		{
+			SplitScreenListen(pos, vel);
 		}
 	}
 }
