@@ -240,6 +240,37 @@ void SplitScreen_SetContext(int local)
 	ST_SelectSplitStatusBar(local, false);
 }
 
+//==========================================================================
+//
+// Messages
+//
+//==========================================================================
+
+static int MessageTarget = -1;
+static int MessageTargetTic = -1;
+
+void SplitScreen_NoteLocalView(int pnum)
+{
+	MessageTarget = -1;
+	for (int i = 0; i < NumLocal; ++i)
+	{
+		if (LocalPnum[i] == pnum)
+		{
+			MessageTarget = i;
+			MessageTargetTic = gametic;
+			break;
+		}
+	}
+}
+
+int SplitScreen_TakeMessageTarget()
+{
+	// A note is only good for what gets printed right after it.
+	const int target = (MessageTargetTic == gametic && MessageTarget < NumLocal) ? MessageTarget : -1;
+	MessageTarget = -1;
+	return target;
+}
+
 void SplitScreen_TickStatusBars()
 {
 	for (int local = 1; local < NumLocal; ++local)

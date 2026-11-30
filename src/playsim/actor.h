@@ -944,6 +944,7 @@ public:
 
 	// Returns true if this view is considered "local" for the player.
 	bool CheckLocalView() const;
+	bool IsLocalView() const;	// gzdoom-plus: the same, without telling split-screen about it
 	// Allows for enabling/disabling client-side rendering in a way the playsim can't access.
 	void DisableLocalRendering(const unsigned int pNum, const bool disable);
 	bool ShouldRenderLocally() const;

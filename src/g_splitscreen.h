@@ -57,6 +57,15 @@ void SplitScreen_RunTiccmds(int tic);		// G_Ticker: hand those commands to the p
 // Returns space for 'bytes' bytes, or null when nothing is being captured.
 uint8_t *SplitScreen_CaptureNetBytes(size_t bytes);
 
+// Messages -------------------------------------------------------------------
+
+// The engine prints messages "for the local player". AActor::CheckLocalView
+// notes which local player a successful check was about, and whoever prints
+// next takes that as the view to print to. -1 means every view.
+void SplitScreen_NoteLocalView(int pnum);
+int SplitScreen_TakeMessageTarget();
+void C_DrawSplitNotify(int local);		// c_notifybuffer.cpp: a view's own message lines
+
 // Status bars (shared_sbar.cpp) ---------------------------------------------
 
 bool ST_SelectSplitStatusBar(int local, bool create);

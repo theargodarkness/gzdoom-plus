@@ -37,6 +37,7 @@
 #include "vm.h"
 #include "gamestate.h"
 #include "c_cvars.h"
+#include "g_splitscreen.h"
 #include "sbar.h"
 #include "v_video.h"
 #include "i_time.h"
@@ -46,12 +47,21 @@ struct FNotifyBuffer : public FNotifyBufferBase
 {
 public:
 	void AddString(int printlevel, FString source) override;
+	void Shift(int maxlines) override;
 	void Clear() override;
+	void Tick() override;
 	void Draw() override;
 
+	void AddForView(int local, int printlevel, FString source);
+	void AddWrapped(int printlevel, const FString &source, int width);
+	void DrawLines();
 };
 
 static FNotifyBuffer NotifyStrings;
+
+// gzdoom-plus: in split-screen every view has message lines of its own.
+// NotifyStrings stays the buffer the console knows; it hands the text on.
+static FNotifyBuffer SplitNotify[MAXSPLITPLAYERS];
 
 EXTERN_CVAR(Bool, show_messages)
 extern bool generic_ui;
@@ -71,9 +81,31 @@ CUSTOM_CVAR(Int, con_notifylines, 4, CVAR_GLOBALCONFIG | CVAR_ARCHIVE)
 	NotifyStrings.Shift(self);
 }
 
+void FNotifyBuffer::Shift(int maxlines)
+{
+	FNotifyBufferBase::Shift(maxlines);
+	if (this == &NotifyStrings)
+	{
+		for (auto &buffer : SplitNotify) buffer.FNotifyBufferBase::Shift(maxlines);
+	}
+}
+
+void FNotifyBuffer::Tick()
+{
+	FNotifyBufferBase::Tick();
+	if (this == &NotifyStrings)
+	{
+		for (auto &buffer : SplitNotify) buffer.FNotifyBufferBase::Tick();
+	}
+}
+
 void FNotifyBuffer::Clear()
 {
 	FNotifyBufferBase::Clear();
+	if (this == &NotifyStrings)
+	{
+		for (auto &buffer : SplitNotify) buffer.FNotifyBufferBase::Clear();
+	}
 	if (StatusBar == nullptr) return;
 	IFVIRTUALPTR(StatusBar, DBaseStatusBar, FlushNotify)
 	{
@@ -92,6 +124,39 @@ void FNotifyBuffer::AddString(int printlevel, FString source)
 		con_notifylines == 0)
 		return;
 
+	if (SplitScreen_ShouldRender())
+	{
+		// To the view of the player the message is about, or to all of them.
+		const int target = SplitScreen_TakeMessageTarget();
+		for (int local = 0; local < SplitScreen_NumPlayers(); ++local)
+		{
+			if (target < 0 || local == target)
+			{
+				SplitNotify[local].AddForView(local, printlevel, source);
+			}
+		}
+		ST_SelectSplitStatusBar(SplitScreen_CurrentContext(), false);
+		return;
+	}
+
+	AddWrapped(printlevel, source, DisplayWidth / active_con_scaletext(twod, generic_ui));
+}
+
+void FNotifyBuffer::AddForView(int local, int printlevel, FString source)
+{
+	ST_SelectSplitStatusBar(local, false);
+
+	// The text is laid out for the view, which is smaller than the screen.
+	int x, y, w, h;
+	SplitScreen_GetViewRect(local, x, y, w, h);
+	const int scale = max(1, active_con_scaletext(twod, generic_ui) * h / max(1, twod->GetHeight()));
+	AddWrapped(printlevel, source, w / scale);
+}
+
+void FNotifyBuffer::AddWrapped(int printlevel, const FString &text, int width)
+{
+	FString source = text;
+
 	// [MK] allow the status bar to take over notify printing
 	if (StatusBar != nullptr)
 	{
@@ -105,12 +170,29 @@ void FNotifyBuffer::AddString(int printlevel, FString source)
 		}
 	}
 
-	int width = DisplayWidth / active_con_scaletext(twod, generic_ui);
 	FFont *font = generic_ui ? NewSmallFont : AlternativeSmallFont;
 	FNotifyBufferBase::AddString(printlevel & PRINT_TYPES, font, source, width, con_notifytime, con_notifylines);
 }
 
 void FNotifyBuffer::Draw()
+{
+	// gzdoom-plus: the split-screen views draw their own lines.
+	if (this == &NotifyStrings && SplitScreen_ShouldRender())
+	{
+		return;
+	}
+	DrawLines();
+}
+
+void C_DrawSplitNotify(int local)
+{
+	if (local >= 0 && local < MAXSPLITPLAYERS)
+	{
+		SplitNotify[local].DrawLines();
+	}
+}
+
+void FNotifyBuffer::DrawLines()
 {
 	bool center = (con_centernotify != 0.f);
 	int line, lineadv, color, j;

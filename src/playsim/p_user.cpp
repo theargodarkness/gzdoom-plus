@@ -434,7 +434,7 @@ void player_t::SetLogText (const char *text)
 {
 	 LogText = text;
 
-	if (mo && mo->CheckLocalView())
+	if (mo && mo->IsLocalView())
 	{
 		// Print log text to console
 		Printf(PRINT_HIGH | PRINT_NONOTIFY, TEXTCOLOR_GOLD "%s\n", LogText[0] == '$' ? GStrings.GetString(text + 1) : text);

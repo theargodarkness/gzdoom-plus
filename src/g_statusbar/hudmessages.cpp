@@ -33,6 +33,7 @@
 */
 
 
+#include "g_splitscreen.h"
 #include "doomdef.h"
 #include "sbar.h"
 #include "c_cvars.h"
@@ -881,11 +882,42 @@ CVAR(Float, con_midtime, 3.f, CVAR_ARCHIVE)
 
 const char* console_bar = "----------------------------------------";
 
+static void MidPrintOnBar(FFont* font, const char* msg, bool bold, bool log);
+
 void C_MidPrint(FFont* font, const char* msg, bool bold)
 {
 	if (StatusBar == nullptr || screen == nullptr)
 		return;
 
+	if (!SplitScreen_Active())
+	{
+		MidPrintOnBar(font, msg, bold, true);
+		return;
+	}
+
+	// gzdoom-plus: the message goes to the view of the player it is about,
+	// or to every view if it is not about anyone in particular.
+	const int target = SplitScreen_TakeMessageTarget();
+	bool log = true;
+	bool printed = false;
+	for (int local = 0; local < SplitScreen_NumPlayers(); ++local)
+	{
+		if (target >= 0 && local != target) continue;
+		if (!ST_SelectSplitStatusBar(local, false)) continue;	// no status bar yet
+		MidPrintOnBar(font, msg, bold, log);
+		log = false;
+		printed = true;
+	}
+	if (!printed)
+	{
+		ST_SelectSplitStatusBar(0, false);
+		MidPrintOnBar(font, msg, bold, true);
+	}
+	ST_SelectSplitStatusBar(SplitScreen_CurrentContext(), false);
+}
+
+static void MidPrintOnBar(FFont* font, const char* msg, bool bold, bool log)
+{
 	// [MK] allow the status bar to take over MidPrint
 	IFVIRTUALPTR(StatusBar, DBaseStatusBar, ProcessMidPrint)
 	{
@@ -900,7 +932,7 @@ void C_MidPrint(FFont* font, const char* msg, bool bold)
 	if (msg != nullptr)
 	{
 		auto color = (EColorRange)PrintColors[bold ? PRINTLEVELS + 1 : PRINTLEVELS];
-		Printf(PRINT_HIGH | PRINT_NONOTIFY, TEXTCOLOR_ESCAPESTR "%c%s\n%s\n%s\n", color, console_bar, msg, console_bar);
+		if (log) Printf(PRINT_HIGH | PRINT_NONOTIFY, TEXTCOLOR_ESCAPESTR "%c%s\n%s\n%s\n", color, console_bar, msg, console_bar);
 
 		StatusBar->AttachMessage(Create<DHUDMessage>(font, msg, 1.5f, 0.375f, 0, 0, color, con_midtime), MAKE_ID('C', 'N', 'T', 'R'));
 	}

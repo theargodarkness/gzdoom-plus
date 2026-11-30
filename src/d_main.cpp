@@ -1133,6 +1133,7 @@ static void D_SplitScreenDisplay()
 			StatusBar->DrawTopStuff(HUD_Fullscreen);
 		}
 		D_DrawMinimap();
+		C_DrawSplitNotify(i);
 
 		twod->ClearForcedClip();
 		twod->SetOffset(oldoffset);

@@ -822,6 +822,18 @@ void DBaseStatusBar::CallTick()
 
 void DBaseStatusBar::AttachMessage (DHUDMessageBase *msg, uint32_t id, int layer)
 {
+	// gzdoom-plus: a message attached through the current status bar right
+	// after a local player check belongs on that player's bar.
+	if (this == StatusBar && SplitScreen_Active())
+	{
+		const int target = SplitScreen_TakeMessageTarget();
+		if (target >= 0 && target != SelectedBar && SplitBars[target] != nullptr)
+		{
+			SplitBars[target]->AttachMessage(msg, id, layer);
+			return;
+		}
+	}
+
 	DHUDMessageBase *old = NULL;
 	DObject* pointing;
 	TObjPtr<DHUDMessageBase *>*prevp;

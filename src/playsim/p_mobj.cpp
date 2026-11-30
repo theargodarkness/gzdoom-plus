@@ -1341,7 +1341,25 @@ DEFINE_ACTION_FUNCTION(AActor, GiveBody)
 //
 //============================================================================
 
+// gzdoom-plus: callers use this to decide whether to show a message, flash
+// the HUD and the like for "the" local player. With split-screen there are
+// several, so a successful check also tells the split-screen code which of
+// them this was about. Whatever is printed next goes to that player's view.
 bool AActor::CheckLocalView() const
+{
+	if (!IsLocalView())
+	{
+		return false;
+	}
+	if (SplitScreen_Active())
+	{
+		const bool ownpawn = player != nullptr && player->mo == this;
+		SplitScreen_NoteLocalView(ownpawn ? int(player - players) : consoleplayer);
+	}
+	return true;
+}
+
+bool AActor::IsLocalView() const
 {
 	// gzdoom-plus: every split-screen player is looking at this machine's
 	// screen, so their own pawns count as local too.

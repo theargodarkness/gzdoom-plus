@@ -224,7 +224,7 @@ bool AnnounceKill (AActor *killer, AActor *killee)
 
 	if (cl_bbannounce && deathmatch)
 	{
-		bool playSound = killee->CheckLocalView();
+		bool playSound = killee->IsLocalView();
 
 		if (killer == NULL)
 		{ // The world killed the player
@@ -258,7 +258,7 @@ bool AnnounceKill (AActor *killer, AActor *killee)
 			// Blood only plays the announcement sound on the killer's
 			// computer. I think it sounds neater to also hear it on
 			// the killee's machine.
-			playSound |= killer->CheckLocalView();
+			playSound |= killer->IsLocalView();
 		}
 
 		message = GStrings.GetString(choice->Message);
@@ -302,8 +302,8 @@ bool AnnounceTelefrag (AActor *killer, AActor *killee)
 				killee->player->userinfo.GetName(), killer->player->userinfo.GetName());
 			Printf (PRINT_MEDIUM, "%s\n", assembled);
 		}
-		if (killee->CheckLocalView() ||
-			killer->CheckLocalView())
+		if (killee->IsLocalView() ||
+			killer->IsLocalView())
 		{
 			DoVoiceAnnounce (TelefragSounds[rannum % 7]);
 		}
@@ -337,7 +337,7 @@ bool AnnounceSpreeLoss (AActor *who)
 {
 	if (cl_bbannounce)
 	{
-		if (who->CheckLocalView())
+		if (who->IsLocalView())
 		{
 			DoVoiceAnnounce (TooBadSounds[M_Random() % 3]);
 		}
@@ -357,7 +357,7 @@ bool AnnounceMultikill (AActor *who)
 {
 	if (cl_bbannounce)
 	{
-		if (who->CheckLocalView())
+		if (who->IsLocalView())
 		{
 			DoVoiceAnnounce (GoodJobSounds[M_Random() % 3]);
 		}
